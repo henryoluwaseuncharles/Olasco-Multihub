@@ -1,0 +1,23 @@
+import type { Metadata, Viewport } from "next";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "Olasco Multi Hub — More Than Just a Delivery Service!",
+  description:
+    "Order food, send parcels and buy or collect home appliances in Ogbomoso. Fast, safe and reliable delivery by Olasco riders.",
+  applicationName: "Olasco Multi Hub",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#0e0e0c",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}

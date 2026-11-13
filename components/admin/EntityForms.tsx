@@ -1,0 +1,335 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { Modal } from "./Modal";
+import { Icon } from "@/components/Icon";
+import {
+  saveMenuItem,
+  saveProduct,
+  saveRider,
+  saveVendor,
+} from "@/app/actions/admin";
+import type { MenuItem, Product, Rider, Vendor } from "@/lib/types";
+
+function FormError({ message }: { message: string }) {
+  if (!message) return null;
+  return (
+    <div className="error-banner" role="alert">
+      <Icon name="alert" size={16} /> {message}
+    </div>
+  );
+}
+
+export function VendorFormButton({ vendor }: { vendor?: Vendor }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState("");
+  const [pending, startTransition] = useTransition();
+
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    setError("");
+    startTransition(async () => {
+      const result = await saveVendor({
+        id: vendor?.id,
+        name: String(data.get("name") ?? ""),
+        cuisine: String(data.get("cuisine") ?? ""),
+        eta: String(data.get("eta") ?? ""),
+        emoji: String(data.get("emoji") ?? ""),
+        image: String(data.get("image") ?? ""),
+      });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setOpen(false);
+      router.refresh();
+    });
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        className={vendor ? "btn btn-sm btn-ghost" : "btn btn-primary btn-sm"}
+        onClick={() => { setError(""); setOpen(true); }}
+      >
+        {vendor ? "Edit" : "+ Add vendor"}
+      </button>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title={vendor ? "Edit vendor" : "Add vendor"}
+        subtitle="Restaurants customers can order from"
+      >
+        <form onSubmit={submit} className="modal-form">
+          <div className="field">
+            <label htmlFor="v-name">Restaurant name</label>
+            <input id="v-name" name="name" className="input" defaultValue={vendor?.name ?? ""} required />
+          </div>
+          <div className="field-row">
+            <div className="field">
+              <label htmlFor="v-cuisine">Cuisine</label>
+              <input id="v-cuisine" name="cuisine" className="input" defaultValue={vendor?.cuisine ?? ""} placeholder="Local, Fast food…" required />
+            </div>
+            <div className="field">
+              <label htmlFor="v-eta">Delivery time (min)</label>
+              <input id="v-eta" name="eta" className="input" defaultValue={vendor?.eta ?? "25-35"} placeholder="25-35" />
+            </div>
+          </div>
+          <div className="field">
+            <label htmlFor="v-emoji">Icon (emoji)</label>
+            <input id="v-emoji" name="emoji" className="input" defaultValue={vendor?.emoji ?? "🍽️"} maxLength={4} />
+          </div>
+          <div className="field">
+            <label htmlFor="v-image">Restaurant image URL</label>
+            <input id="v-image" name="image" className="input" defaultValue={vendor?.image ?? ""} placeholder="https://..." />
+          </div>
+          <FormError message={error} />
+          <div className="modal-actions">
+            <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
+            <button className="btn btn-primary" disabled={pending}>{pending ? "Saving…" : "Save vendor"}</button>
+          </div>
+        </form>
+      </Modal>
+    </>
+  );
+}
+
+export function MenuItemFormButton({ vendorId, item }: { vendorId: string; item?: MenuItem }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState("");
+  const [pending, startTransition] = useTransition();
+
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    setError("");
+    startTransition(async () => {
+      const result = await saveMenuItem({
+        id: item?.id,
+        vendorId,
+        name: String(data.get("name") ?? ""),
+        description: String(data.get("description") ?? ""),
+        price: Number(data.get("price") ?? 0),
+      });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setOpen(false);
+      router.refresh();
+    });
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        className={item ? "icon-btn" : "btn btn-primary btn-sm"}
+        onClick={() => { setError(""); setOpen(true); }}
+        aria-label={item ? `Edit ${item.name}` : "Add menu item"}
+      >
+        {item ? <Icon name="edit" size={16} /> : "+ Add item"}
+      </button>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title={item ? "Edit menu item" : "Add menu item"}
+        subtitle="Changes appear in the customer app immediately"
+      >
+        <form onSubmit={submit} className="modal-form">
+          <div className="field">
+            <label htmlFor="mi-name">Item name</label>
+            <input id="mi-name" name="name" className="input" defaultValue={item?.name ?? ""} required />
+          </div>
+          <div className="field">
+            <label htmlFor="mi-desc">Description</label>
+            <input id="mi-desc" name="description" className="input" defaultValue={item?.description ?? ""} placeholder="Short description" />
+          </div>
+          <div className="field">
+            <label htmlFor="mi-price">Price (₦)</label>
+            <input id="mi-price" name="price" className="input" type="number" min="1" step="50" defaultValue={item?.price ?? 1500} required />
+          </div>
+          <FormError message={error} />
+          <div className="modal-actions">
+            <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
+            <button className="btn btn-primary" disabled={pending}>{pending ? "Saving…" : "Save item"}</button>
+          </div>
+        </form>
+      </Modal>
+    </>
+  );
+}
+
+export function ProductFormButton({ product }: { product?: Product }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState("");
+  const [pending, startTransition] = useTransition();
+  const categories = ["Smart TVs", "Fridges & Freezers", "Washing Machines", "Air Conditioners", "Others"];
+
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    setError("");
+    startTransition(async () => {
+      const result = await saveProduct({
+        id: product?.id,
+        name: String(data.get("name") ?? ""),
+        category: String(data.get("category") ?? "Others"),
+        price: Number(data.get("price") ?? 0),
+        stock: Number(data.get("stock") ?? 0),
+        emoji: String(data.get("emoji") ?? "📦"),
+        description: String(data.get("description") ?? ""),
+      });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setOpen(false);
+      router.refresh();
+    });
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        className={product ? "btn btn-sm btn-ghost" : "btn btn-primary btn-sm"}
+        onClick={() => { setError(""); setOpen(true); }}
+      >
+        {product ? "Edit" : "+ Add product"}
+      </button>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title={product ? "Edit product" : "Add product"}
+        subtitle="Appliance catalogue"
+      >
+        <form onSubmit={submit} className="modal-form">
+          <div className="field">
+            <label htmlFor="p-name">Product name</label>
+            <input id="p-name" name="name" className="input" defaultValue={product?.name ?? ""} required />
+          </div>
+          <div className="field-row">
+            <div className="field">
+              <label htmlFor="p-cat">Category</label>
+              <select id="p-cat" name="category" className="input" defaultValue={product?.category ?? "Others"}>
+                {categories.map((category) => (
+                  <option key={category}>{category}</option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="p-emoji">Icon (emoji)</label>
+              <input id="p-emoji" name="emoji" className="input" defaultValue={product?.emoji ?? "📦"} maxLength={4} />
+            </div>
+          </div>
+          <div className="field-row">
+            <div className="field">
+              <label htmlFor="p-price">Price (₦)</label>
+              <input id="p-price" name="price" className="input" type="number" min="1" step="1000" defaultValue={product?.price ?? 50000} required />
+            </div>
+            <div className="field">
+              <label htmlFor="p-stock">Stock</label>
+              <input id="p-stock" name="stock" className="input" type="number" min="0" defaultValue={product?.stock ?? 1} required />
+            </div>
+          </div>
+          <div className="field">
+            <label htmlFor="p-desc">Description</label>
+            <textarea id="p-desc" name="description" className="input" rows={2} defaultValue={product?.description ?? ""} />
+          </div>
+          <FormError message={error} />
+          <div className="modal-actions">
+            <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
+            <button className="btn btn-primary" disabled={pending}>{pending ? "Saving…" : "Save product"}</button>
+          </div>
+        </form>
+      </Modal>
+    </>
+  );
+}
+
+export function RiderFormButton({ rider }: { rider?: Rider }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState("");
+  const [pending, startTransition] = useTransition();
+
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    setError("");
+    startTransition(async () => {
+      const result = await saveRider({
+        id: rider?.id,
+        name: String(data.get("name") ?? ""),
+        phone: String(data.get("phone") ?? ""),
+        vehicle: String(data.get("vehicle") ?? "Motorbike"),
+        status: String(data.get("status") ?? "available"),
+      });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setOpen(false);
+      router.refresh();
+    });
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        className={rider ? "btn btn-sm btn-ghost" : "btn btn-primary btn-sm"}
+        onClick={() => { setError(""); setOpen(true); }}
+      >
+        {rider ? "Edit" : "+ Add rider"}
+      </button>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title={rider ? "Edit rider" : "Add rider"}
+        subtitle="Your delivery team"
+      >
+        <form onSubmit={submit} className="modal-form">
+          <div className="field">
+            <label htmlFor="r-name">Name</label>
+            <input id="r-name" name="name" className="input" defaultValue={rider?.name ?? ""} required />
+          </div>
+          <div className="field">
+            <label htmlFor="r-phone">Phone</label>
+            <input id="r-phone" name="phone" className="input" inputMode="tel" defaultValue={rider?.phone ?? ""} required />
+          </div>
+          <div className="field-row">
+            <div className="field">
+              <label htmlFor="r-vehicle">Vehicle</label>
+              <select id="r-vehicle" name="vehicle" className="input" defaultValue={rider?.vehicle ?? "Motorbike"}>
+                {["Motorbike", "Car", "Tricycle", "Van"].map((vehicle) => (
+                  <option key={vehicle}>{vehicle}</option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="r-status">Availability</label>
+              <select id="r-status" name="status" className="input" defaultValue={rider?.status ?? "available"}>
+                {["available", "busy", "offline"].map((status) => (
+                  <option key={status}>{status}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <FormError message={error} />
+          <div className="modal-actions">
+            <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
+            <button className="btn btn-primary" disabled={pending}>{pending ? "Saving…" : "Save rider"}</button>
+          </div>
+        </form>
+      </Modal>
+    </>
+  );
+}

@@ -1,0 +1,21 @@
+import { ApplianceShop } from "@/components/customer/ApplianceShop";
+import { PageHeader } from "@/components/customer/PageHeader";
+import { getSettings, listProducts } from "@/lib/data";
+
+export const metadata = { title: "Appliance · Olasco Multi Hub" };
+
+export default function AppliancesPage() {
+  const products = listProducts();
+  const settings = getSettings();
+
+  return (
+    <>
+      <PageHeader title="Appliance" />
+      <div className="page-intro page-pad">
+        <h2>Appliance service</h2>
+        <p>Shop from our catalogue or let us collect an appliance you bought elsewhere.</p>
+      </div>
+      <ApplianceShop products={products} settings={settings} />
+    </>
+  );
+}

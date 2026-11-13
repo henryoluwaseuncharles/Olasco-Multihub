@@ -1,0 +1,128 @@
+import Link from "next/link";
+import { Icon, type IconName } from "@/components/Icon";
+import { VendorCard } from "@/components/customer/VendorCard";
+import { getSettings, listVendors } from "@/lib/data";
+import { greeting } from "@/lib/format";
+
+const services: {
+  href: string;
+  title: string;
+  copy: string;
+  icon: IconName;
+  tone: string;
+}[] = [
+  {
+    href: "/food",
+    title: "Food Delivery",
+    copy: "From your favourite restaurants",
+    icon: "utensils",
+    tone: "tone-food",
+  },
+  {
+    href: "/parcel",
+    title: "Pick up and delivery",
+    copy: "Send or collect anything",
+    icon: "box",
+    tone: "tone-parcel",
+  },
+  {
+    href: "/appliances",
+    title: "Appliance",
+    copy: "Buy from us or we pick up",
+    icon: "tv",
+    tone: "tone-appliance",
+  },
+];
+
+export default function HomePage() {
+  const settings = getSettings();
+  const vendors = listVendors();
+
+  return (
+    <>
+      <header className="home-hero">
+        <div className="hero-bar">
+          <div className="brand">
+            OLASCO <span>MULTI HUB</span>
+          </div>
+        </div>
+        <div className="hero-tag">More Than Just a Delivery Service!</div>
+        <h1 className="hero-title">{greeting()}.</h1>
+        <p className="hero-sub">What do you need today?</p>
+        <div className="hero-badges">
+          <span>
+            <Icon name="check" size={13} /> Fast
+          </span>
+          <span>
+            <Icon name="shield" size={13} /> Safe
+          </span>
+          <span>
+            <Icon name="truck" size={13} /> Reliable
+          </span>
+          <span>
+            <Icon name="wallet" size={13} /> Affordable
+          </span>
+        </div>
+      </header>
+
+      <main className="page-pad">
+        <div className="welcome-strip">
+          <Icon name="pin" size={16} />
+          <span>
+            Delivering across <b>Ogbomoso</b> — place your request and we will confirm on WhatsApp.
+          </span>
+        </div>
+
+        <div className="section-heading">
+          <h2>Our services</h2>
+          <span>Pick one to get started</span>
+        </div>
+
+        <div className="service-grid">
+          {services.map((service) => (
+            <Link href={service.href} key={service.href} className={`service-card ${service.tone}`}>
+              <span className="service-icon">
+                <Icon name={service.icon} size={24} />
+              </span>
+              <b>{service.title}</b>
+              <small>{service.copy}</small>
+              <span className="service-go">
+                <Icon name="chevron-right" size={16} />
+              </span>
+            </Link>
+          ))}
+        </div>
+
+        <div className="section-heading">
+          <h2>Popular restaurants</h2>
+          <Link href="/food">See all</Link>
+        </div>
+
+        <div className="vendor-list">
+          {vendors.slice(0, 4).map((vendor) => (
+            <VendorCard key={vendor.id} vendor={vendor} />
+          ))}
+        </div>
+
+        <div className="trust-strip">
+          <div>
+            <b>4.7★</b>
+            <span>Average rating</span>
+          </div>
+          <div>
+            <b>30 min</b>
+            <span>Average delivery</span>
+          </div>
+          <div>
+            <b>100%</b>
+            <span>Olasco riders</span>
+          </div>
+        </div>
+
+        <p className="home-foot">
+          Olasco Multi Hub · {settings.businessAddress}
+        </p>
+      </main>
+    </>
+  );
+}
