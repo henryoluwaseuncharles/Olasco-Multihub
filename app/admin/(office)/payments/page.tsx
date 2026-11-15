@@ -7,8 +7,8 @@ import { TYPE_LABEL, statusTone } from "@/lib/types";
 
 export const metadata = { title: "Payments · Olasco Admin" };
 
-export default function AdminPaymentsPage() {
-  const orders = listOrders();
+export default async function AdminPaymentsPage() {
+  const orders = await listOrders();
   const live = orders.filter((order) => order.status !== "Cancelled");
   const collected = live.filter((order) => order.isPaid).reduce((sum, order) => sum + order.total, 0);
   const outstanding = live

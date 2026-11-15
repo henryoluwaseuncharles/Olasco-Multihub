@@ -3,8 +3,8 @@ import { naira, shortDate } from "@/lib/format";
 
 export const metadata = { title: "Customers · Olasco Admin" };
 
-export default function AdminCustomersPage() {
-  const customers = listCustomers();
+export default async function AdminCustomersPage() {
+  const customers = await listCustomers();
   const totalSpend = customers.reduce((sum, customer) => sum + customer.spent, 0);
   const repeat = customers.filter((customer) => customer.orderCount > 1).length;
 

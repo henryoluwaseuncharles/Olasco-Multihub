@@ -6,9 +6,8 @@ import { listRiders, riderJobCounts } from "@/lib/data";
 
 export const metadata = { title: "Riders · Olasco Admin" };
 
-export default function AdminRidersPage() {
-  const riders = listRiders();
-  const jobs = riderJobCounts();
+export default async function AdminRidersPage() {
+  const [riders, jobs] = await Promise.all([listRiders(), riderJobCounts()]);
   const available = riders.filter((rider) => rider.status === "available").length;
 
   return (

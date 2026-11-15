@@ -4,8 +4,8 @@ import { getSettings } from "@/lib/data";
 
 export const metadata = { title: "Checkout · Olasco Multi Hub" };
 
-export default function CheckoutPage() {
-  const settings = getSettings();
+export default async function CheckoutPage() {
+  const settings = await getSettings();
 
   return (
     <>

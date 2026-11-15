@@ -1,4 +1,5 @@
-import { getDb } from "./db";
+import { COLLECTIONS, getFirestoreDb, SETTINGS_DOC } from "./firebase";
+import { ensureSeeded } from "./seed";
 import type {
   HistoryRow,
   MenuItem,
@@ -10,19 +11,6 @@ import type {
   Settings,
   Vendor,
 } from "./types";
-
-/**
- * node:sqlite returns rows with a null prototype. Next.js refuses to serialise
- * those across the server/client boundary, so every query result is copied into
- * a plain object before it leaves this module.
- */
-function plain<T>(value: T): T {
-  return value == null ? value : ({ ...value } as T);
-}
-
-function plainAll<T>(values: T[]): T[] {
-  return values.map((value) => plain(value));
-}
 
 export const DEFAULT_SETTINGS: Settings = {
   baseFee: 500,
@@ -38,244 +26,247 @@ export const DEFAULT_SETTINGS: Settings = {
   adminPin: "1234",
 };
 
-export function getSettings(): Settings {
-  const rows = getDb().prepare("SELECT key, value FROM settings").all() as {
-    key: string;
-    value: string;
-  }[];
-  const stored = Object.fromEntries(rows.map((row) => [row.key, row.value]));
-  const numeric = [
-    "baseFee",
-    "serviceFeePct",
-    "parcelSmall",
-    "parcelMedium",
-    "parcelLarge",
-    "applianceDelivery",
-    "pickupHandling",
-  ] as const;
-  const settings = { ...DEFAULT_SETTINGS };
-  for (const key of numeric) {
-    if (stored[key] !== undefined && stored[key] !== "") settings[key] = Number(stored[key]);
+const NUMERIC_KEYS = [
+  "baseFee",
+  "serviceFeePct",
+  "parcelSmall",
+  "parcelMedium",
+  "parcelLarge",
+  "applianceDelivery",
+  "pickupHandling",
+] as const;
+
+const TEXT_KEYS = ["whatsapp", "phone", "businessAddress", "adminPin"] as const;
+
+type Doc = Record<string, unknown>;
+
+export async function getSettings(): Promise<Settings> {
+  await ensureSeeded();
+  const snap = await getFirestoreDb().collection(COLLECTIONS.settings).doc(SETTINGS_DOC).get();
+  const stored = (snap.data() ?? {}) as Doc;
+  const settings = { ...DEFAULT_SETTINGS } as Record<string, number | string>;
+  for (const key of NUMERIC_KEYS) {
+    const value = stored[key];
+    if (value !== undefined && value !== null && value !== "") settings[key] = Number(value);
   }
-  for (const key of ["whatsapp", "phone", "businessAddress", "adminPin"] as const) {
-    if (stored[key] !== undefined && stored[key] !== "") settings[key] = stored[key];
+  for (const key of TEXT_KEYS) {
+    const value = stored[key];
+    if (typeof value === "string" && value !== "") settings[key] = value;
   }
-  return settings;
+  return settings as unknown as Settings;
 }
 
-export function listVendors(): Vendor[] {
-  return plainAll(
-    getDb()
-      .prepare(
-        "SELECT id, name, cuisine, eta, rating, emoji, image, is_open AS isOpen, sort FROM vendors ORDER BY sort, name",
-      )
-      .all() as Vendor[],
-  );
+export async function listVendors(): Promise<Vendor[]> {
+  await ensureSeeded();
+  const snap = await getFirestoreDb().collection(COLLECTIONS.vendors).get();
+  return snap.docs
+    .map((doc) => ({ id: doc.id, ...(doc.data() as Doc) }) as unknown as Vendor)
+    .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
 }
 
-export function getVendor(id: string): Vendor | undefined {
-  return plain(
-    getDb()
-      .prepare(
-        "SELECT id, name, cuisine, eta, rating, emoji, image, is_open AS isOpen, sort FROM vendors WHERE id = ?",
-      )
-      .get(id) as Vendor | undefined,
-  );
+export async function getVendor(id: string): Promise<Vendor | undefined> {
+  await ensureSeeded();
+  const snap = await getFirestoreDb().collection(COLLECTIONS.vendors).doc(id).get();
+  if (!snap.exists) return undefined;
+  return { id: snap.id, ...(snap.data() as Doc) } as unknown as Vendor;
 }
 
-export function listMenu(vendorId: string): MenuItem[] {
-  return plainAll(
-    getDb()
-      .prepare(
-        "SELECT id, vendor_id AS vendorId, name, description, price, is_available AS isAvailable, sort FROM menu_items WHERE vendor_id = ? ORDER BY sort, name",
-      )
-      .all(vendorId) as MenuItem[],
-  );
+export async function listMenu(vendorId: string): Promise<MenuItem[]> {
+  await ensureSeeded();
+  const snap = await getFirestoreDb()
+    .collection(COLLECTIONS.menuItems)
+    .where("vendorId", "==", vendorId)
+    .get();
+  return snap.docs
+    .map((doc) => ({ id: doc.id, ...(doc.data() as Doc) }) as unknown as MenuItem)
+    .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
 }
 
-export function listProducts(): Product[] {
-  return plainAll(
-    getDb()
-      .prepare(
-        "SELECT id, name, category, price, stock, emoji, description, sort FROM products ORDER BY sort, name",
-      )
-      .all() as Product[],
-  );
+export async function listProducts(): Promise<Product[]> {
+  await ensureSeeded();
+  const snap = await getFirestoreDb().collection(COLLECTIONS.products).get();
+  return snap.docs
+    .map((doc) => ({ id: doc.id, ...(doc.data() as Doc) }) as unknown as Product)
+    .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
 }
 
-export function getProduct(id: string): Product | undefined {
-  return plain(
-    getDb()
-      .prepare(
-        "SELECT id, name, category, price, stock, emoji, description, sort FROM products WHERE id = ?",
-      )
-      .get(id) as Product | undefined,
-  );
+export async function getProduct(id: string): Promise<Product | undefined> {
+  await ensureSeeded();
+  const snap = await getFirestoreDb().collection(COLLECTIONS.products).doc(id).get();
+  if (!snap.exists) return undefined;
+  return { id: snap.id, ...(snap.data() as Doc) } as unknown as Product;
 }
 
-export function listRiders(): Rider[] {
-  return plainAll(
-    getDb()
-      .prepare(
-        "SELECT id, name, phone, vehicle, status, created_at AS createdAt FROM riders ORDER BY created_at",
-      )
-      .all() as Rider[],
-  );
+export async function listRiders(): Promise<Rider[]> {
+  await ensureSeeded();
+  const snap = await getFirestoreDb().collection(COLLECTIONS.riders).get();
+  return snap.docs
+    .map((doc) => ({ id: doc.id, ...(doc.data() as Doc) }) as unknown as Rider)
+    .sort((a, b) => a.createdAt - b.createdAt);
 }
 
-const ORDER_SELECT = `
-  SELECT o.id, o.order_no AS orderNo, o.type, o.customer_name AS customerName,
-         o.customer_phone AS customerPhone, o.customer_address AS customerAddress,
-         o.vendor_id AS vendorId, v.name AS vendorName,
-         o.rider_id AS riderId, r.name AS riderName, r.phone AS riderPhone,
-         o.status, o.pay_method AS payMethod, o.is_paid AS isPaid,
-         o.subtotal, o.fee, o.total, o.delivery_fee AS deliveryFee, o.service_fee AS serviceFee,
-         o.pickup_address AS pickupAddress, o.dropoff_address AS dropoffAddress,
-         o.sender_phone AS senderPhone,
-         o.receiver_name AS receiverName, o.receiver_phone AS receiverPhone,
-         o.note, o.order_mode AS orderMode, o.created_at AS createdAt, o.updated_at AS updatedAt,
-         (SELECT GROUP_CONCAT(oi.qty || '× ' || oi.name, ', ')
-            FROM order_items oi WHERE oi.order_id = o.id) AS itemSummary
-  FROM orders o
-  LEFT JOIN vendors v ON v.id = o.vendor_id
-  LEFT JOIN riders r ON r.id = o.rider_id
-`;
+function statusWeight(status: string) {
+  if (status === "New") return 0;
+  if (status === "Delivered") return 1;
+  if (status === "Cancelled") return 2;
+  return 0;
+}
+
+function toOrderRow(
+  id: string,
+  data: Doc,
+  vendors: Map<string, Vendor>,
+  riders: Map<string, Rider>,
+): OrderRow {
+  const items = (Array.isArray(data.items) ? data.items : []) as OrderItem[];
+  const vendor = data.vendorId ? vendors.get(String(data.vendorId)) : undefined;
+  const rider = data.riderId ? riders.get(String(data.riderId)) : undefined;
+  return {
+    id,
+    orderNo: String(data.orderNo ?? ""),
+    type: data.type as OrderType,
+    customerName: String(data.customerName ?? ""),
+    customerPhone: String(data.customerPhone ?? ""),
+    customerAddress: (data.customerAddress as string | null) ?? null,
+    vendorId: (data.vendorId as string | null) ?? null,
+    vendorName: vendor?.name ?? null,
+    riderId: (data.riderId as string | null) ?? null,
+    riderName: rider?.name ?? null,
+    riderPhone: rider?.phone ?? null,
+    status: String(data.status ?? "New"),
+    payMethod: String(data.payMethod ?? ""),
+    isPaid: Number(data.isPaid ?? 0),
+    subtotal: Number(data.subtotal ?? 0),
+    fee: Number(data.fee ?? 0),
+    total: Number(data.total ?? 0),
+    deliveryFee: Number(data.deliveryFee ?? 0),
+    serviceFee: Number(data.serviceFee ?? 0),
+    pickupAddress: (data.pickupAddress as string | null) ?? null,
+    dropoffAddress: (data.dropoffAddress as string | null) ?? null,
+    senderPhone: (data.senderPhone as string | null) ?? null,
+    receiverName: (data.receiverName as string | null) ?? null,
+    receiverPhone: (data.receiverPhone as string | null) ?? null,
+    note: (data.note as string | null) ?? null,
+    orderMode: (data.orderMode as OrderRow["orderMode"]) ?? null,
+    createdAt: Number(data.createdAt ?? 0),
+    updatedAt: Number(data.updatedAt ?? 0),
+    itemSummary: items.length
+      ? items.map((item) => `${item.qty}× ${item.name}`).join(", ")
+      : null,
+  };
+}
+
+async function loadOrders(filters: { type?: string; status?: string; q?: string } = {}) {
+  await ensureSeeded();
+  const db = getFirestoreDb();
+  const [ordersSnap, vendors, riders] = await Promise.all([
+    db.collection(COLLECTIONS.orders).get(),
+    listVendors(),
+    listRiders(),
+  ]);
+
+  const vendorMap = new Map(vendors.map((vendor) => [vendor.id, vendor]));
+  const riderMap = new Map(riders.map((rider) => [rider.id, rider]));
+
+  const query = filters.q?.trim().toLowerCase() ?? "";
+  let rows = ordersSnap.docs.map((doc) => toOrderRow(doc.id, doc.data() as Doc, vendorMap, riderMap));
+
+  if (filters.type && filters.type !== "all") rows = rows.filter((row) => row.type === filters.type);
+  if (filters.status && filters.status !== "all") rows = rows.filter((row) => row.status === filters.status);
+  if (query) {
+    rows = rows.filter(
+      (row) =>
+        row.orderNo.toLowerCase().includes(query) ||
+        row.customerName.toLowerCase().includes(query) ||
+        row.customerPhone.toLowerCase().includes(query),
+    );
+  }
+
+  rows.sort((a, b) => statusWeight(a.status) - statusWeight(b.status) || b.createdAt - a.createdAt);
+  return rows;
+}
 
 export function listOrders(filters: { type?: string; status?: string; q?: string } = {}) {
-  const clauses: string[] = [];
-  const params: (string | number)[] = [];
+  return loadOrders(filters);
+}
 
-  if (filters.type && filters.type !== "all") {
-    clauses.push("o.type = ?");
-    params.push(filters.type);
+export async function getOrderByNo(orderNo: string): Promise<OrderRow | undefined> {
+  await ensureSeeded();
+  const db = getFirestoreDb();
+  const snap = await db
+    .collection(COLLECTIONS.orders)
+    .where("orderNo", "==", orderNo)
+    .limit(1)
+    .get();
+  if (snap.empty) return undefined;
+  const [vendors, riders] = await Promise.all([listVendors(), listRiders()]);
+  const vendorMap = new Map(vendors.map((vendor) => [vendor.id, vendor]));
+  const riderMap = new Map(riders.map((rider) => [rider.id, rider]));
+  const doc = snap.docs[0];
+  return toOrderRow(doc.id, doc.data() as Doc, vendorMap, riderMap);
+}
+
+export async function getOrderItems(orderId: string): Promise<OrderItem[]> {
+  await ensureSeeded();
+  const snap = await getFirestoreDb().collection(COLLECTIONS.orders).doc(orderId).get();
+  if (!snap.exists) return [];
+  const data = snap.data() as Doc;
+  return (Array.isArray(data.items) ? data.items : []) as OrderItem[];
+}
+
+export async function getOrderHistory(orderId: string): Promise<HistoryRow[]> {
+  await ensureSeeded();
+  const snap = await getFirestoreDb().collection(COLLECTIONS.orders).doc(orderId).get();
+  if (!snap.exists) return [];
+  const data = snap.data() as Doc;
+  const history = (Array.isArray(data.history) ? data.history : []) as HistoryRow[];
+  return [...history].sort((a, b) => a.createdAt - b.createdAt);
+}
+
+export async function listCustomers(): Promise<
+  { phone: string; name: string; orderCount: number; spent: number; lastOrder: number }[]
+> {
+  const orders = await loadOrders();
+  const map = new Map<
+    string,
+    { phone: string; name: string; orderCount: number; spent: number; lastOrder: number }
+  >();
+  for (const order of orders) {
+    const entry = map.get(order.customerPhone) ?? {
+      phone: order.customerPhone,
+      name: order.customerName,
+      orderCount: 0,
+      spent: 0,
+      lastOrder: 0,
+    };
+    entry.orderCount += 1;
+    if (order.status !== "Cancelled") entry.spent += order.total;
+    if (order.createdAt >= entry.lastOrder) {
+      entry.lastOrder = order.createdAt;
+      entry.name = order.customerName;
+    }
+    map.set(order.customerPhone, entry);
   }
-  if (filters.status && filters.status !== "all") {
-    clauses.push("o.status = ?");
-    params.push(filters.status);
+  return [...map.values()].sort((a, b) => b.spent - a.spent || b.lastOrder - a.lastOrder);
+}
+
+export async function riderJobCounts(): Promise<Record<string, number>> {
+  const orders = await loadOrders();
+  const counts: Record<string, number> = {};
+  for (const order of orders) {
+    if (!order.riderId) continue;
+    if (order.status === "Delivered" || order.status === "Cancelled") continue;
+    counts[order.riderId] = (counts[order.riderId] ?? 0) + 1;
   }
-  if (filters.q) {
-    clauses.push("(o.order_no LIKE ? OR o.customer_name LIKE ? OR o.customer_phone LIKE ?)");
-    const like = `%${filters.q}%`;
-    params.push(like, like, like);
-  }
-
-  const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
-  return plainAll(
-    getDb()
-      .prepare(
-        `${ORDER_SELECT} ${where}
-       ORDER BY CASE WHEN o.status = 'New' THEN 0 WHEN o.status = 'Cancelled' THEN 2 WHEN o.status = 'Delivered' THEN 1 ELSE 0 END,
-                o.created_at DESC`,
-      )
-      .all(...params) as OrderRow[],
-  );
-}
-
-export function getOrderByNo(orderNo: string): OrderRow | undefined {
-  return plain(
-    getDb().prepare(`${ORDER_SELECT} WHERE o.order_no = ?`).get(orderNo) as OrderRow | undefined,
-  );
-}
-
-export function getOrderById(id: string): OrderRow | undefined {
-  return plain(
-    getDb().prepare(`${ORDER_SELECT} WHERE o.id = ?`).get(id) as OrderRow | undefined,
-  );
-}
-
-export function getOrderItems(orderId: string): OrderItem[] {
-  return plainAll(
-    getDb()
-      .prepare(
-        "SELECT id, name, qty, price, menu_item_id AS menuItemId, product_id AS productId FROM order_items WHERE order_id = ?",
-      )
-      .all(orderId) as OrderItem[],
-  );
-}
-
-export function getOrderHistory(orderId: string): HistoryRow[] {
-  return plainAll(
-    getDb()
-      .prepare(
-        "SELECT id, status, note, created_at AS createdAt FROM order_history WHERE order_id = ? ORDER BY created_at",
-      )
-      .all(orderId) as HistoryRow[],
-  );
-}
-
-export function listCustomerOrders(phone: string): OrderRow[] {
-  return plainAll(
-    getDb()
-      .prepare(`${ORDER_SELECT} WHERE o.customer_phone = ? ORDER BY o.created_at DESC`)
-      .all(phone) as OrderRow[],
-  );
-}
-
-export function getActiveOrder(phone: string): OrderRow | undefined {
-  return plain(
-    getDb()
-      .prepare(
-        `${ORDER_SELECT} WHERE o.customer_phone = ? AND o.status NOT IN ('Delivered', 'Cancelled')
-       ORDER BY o.created_at DESC LIMIT 1`,
-      )
-      .get(phone) as OrderRow | undefined,
-  );
-}
-
-export function listCustomers() {
-  return plainAll(
-    getDb()
-      .prepare(
-        `SELECT o.customer_phone AS phone,
-              (SELECT o2.customer_name FROM orders o2 WHERE o2.customer_phone = o.customer_phone
-                ORDER BY o2.created_at DESC LIMIT 1) AS name,
-              COUNT(*) AS orderCount,
-              COALESCE(SUM(CASE WHEN o.status != 'Cancelled' THEN o.total ELSE 0 END), 0) AS spent,
-              MAX(o.created_at) AS lastOrder
-       FROM orders o
-       GROUP BY o.customer_phone
-       ORDER BY spent DESC, lastOrder DESC`,
-      )
-      .all() as { phone: string; name: string; orderCount: number; spent: number; lastOrder: number }[],
-  );
-}
-
-export function riderJobCounts(): Record<string, number> {
-  const rows = getDb()
-    .prepare(
-      "SELECT rider_id AS riderId, COUNT(*) AS count FROM orders WHERE rider_id IS NOT NULL AND status NOT IN ('Delivered', 'Cancelled') GROUP BY rider_id",
-    )
-    .all() as { riderId: string; count: number }[];
-  return Object.fromEntries(rows.map((row) => [row.riderId, row.count]));
-}
-
-export function orderTypeCounts(): Record<OrderType, number> {
-  const rows = getDb()
-    .prepare(
-      "SELECT type, COUNT(*) AS count FROM orders WHERE status != 'Cancelled' GROUP BY type",
-    )
-    .all() as { type: OrderType; count: number }[];
-  const counts: Record<OrderType, number> = { food: 0, parcel: 0, appliance: 0 };
-  for (const row of rows) counts[row.type] = row.count;
   return counts;
 }
 
-export function customerForPhone(phone: string) {
-  return plain(
-    getDb()
-      .prepare("SELECT id, name, phone, address, role FROM users WHERE phone = ?")
-      .get(phone) as
-      | { id: string; name: string; phone: string; address: string | null; role: string }
-      | undefined,
-  );
-}
-
-export function findUserById(id: string) {
-  return plain(
-    getDb()
-      .prepare("SELECT id, name, phone, address, role FROM users WHERE id = ?")
-      .get(id) as
-      | { id: string; name: string; phone: string; address: string | null; role: string }
-      | undefined,
-  );
+export async function orderTypeCounts(): Promise<Record<OrderType, number>> {
+  const orders = await loadOrders();
+  const counts: Record<OrderType, number> = { food: 0, parcel: 0, appliance: 0 };
+  for (const order of orders) {
+    if (order.status === "Cancelled") continue;
+    counts[order.type] = (counts[order.type] ?? 0) + 1;
+  }
+  return counts;
 }

@@ -6,8 +6,8 @@ import { naira } from "@/lib/format";
 
 export const metadata = { title: "Appliance Catalog · Olasco Admin" };
 
-export default function AdminProductsPage() {
-  const products = listProducts();
+export default async function AdminProductsPage() {
+  const products = await listProducts();
   const stockValue = products.reduce((sum, product) => sum + product.price * product.stock, 0);
   const lowStock = products.filter((product) => product.stock <= 2).length;
   const categories = Array.from(new Set(products.map((product) => product.category)));

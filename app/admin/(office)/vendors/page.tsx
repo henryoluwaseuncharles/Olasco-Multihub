@@ -6,9 +6,10 @@ import { listMenu, listVendors } from "@/lib/data";
 
 export const metadata = { title: "Vendors & Menus · Olasco Admin" };
 
-export default function AdminVendorsPage() {
-  const vendors = listVendors();
-  const menuCount = new Map(vendors.map((vendor) => [vendor.id, listMenu(vendor.id)]));
+export default async function AdminVendorsPage() {
+  const vendors = await listVendors();
+  const menuLists = await Promise.all(vendors.map((vendor) => listMenu(vendor.id)));
+  const menuCount = new Map(vendors.map((vendor, index) => [vendor.id, menuLists[index]]));
   const totalItems = Array.from(menuCount.values()).reduce((sum, items) => sum + items.length, 0);
   const open = vendors.filter((vendor) => vendor.isOpen).length;
 

@@ -13,7 +13,7 @@ export default async function AdminOrdersPage({
   const type = params.type ?? "all";
   const status = params.status ?? "all";
   const q = params.q ?? "";
-  const orders = listOrders({ type, status, q });
+  const orders = await listOrders({ type, status, q });
 
   return (
     <div className="admin-page">

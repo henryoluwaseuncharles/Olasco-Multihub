@@ -7,10 +7,12 @@ import { isFinal, TYPE_LABEL, type OrderType } from "@/lib/types";
 
 export const metadata = { title: "Dashboard · Olasco Admin" };
 
-export default function AdminDashboardPage() {
-  const orders = listOrders();
-  const riders = listRiders();
-  const counts = orderTypeCounts();
+export default async function AdminDashboardPage() {
+  const [orders, riders, counts] = await Promise.all([
+    listOrders(),
+    listRiders(),
+    orderTypeCounts(),
+  ]);
 
   const today = new Date().toDateString();
   const todayCount = orders.filter(

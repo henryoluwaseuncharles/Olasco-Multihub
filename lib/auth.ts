@@ -1,26 +1,24 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { databaseFile } from "./db";
 
 const COOKIE = "olasco_session";
 const MAX_AGE = 60 * 60 * 24 * 30;
 
 export type Session = { uid: string; role: "admin"; name: string };
 
-function secret() {
-  if (process.env.OLASCO_SECRET) return process.env.OLASCO_SECRET;
-  const file = path.join(path.dirname(databaseFile()), ".session-secret");
-  try {
-    return fs.readFileSync(file, "utf8").trim();
-  } catch {
-    const value = randomBytes(32).toString("hex");
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, value, { mode: 0o600 });
-    return value;
+let devSecret: string | null = null;
+
+function secret(): string {
+  const fromEnv = process.env.OLASCO_SECRET;
+  if (fromEnv && fromEnv.length >= 16) return fromEnv;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "OLASCO_SECRET must be set in production — it signs the admin session cookie.",
+    );
   }
+  if (!devSecret) devSecret = randomBytes(32).toString("hex");
+  return devSecret;
 }
 
 const sign = (payload: string) =>

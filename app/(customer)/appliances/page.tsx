@@ -4,9 +4,8 @@ import { getSettings, listProducts } from "@/lib/data";
 
 export const metadata = { title: "Appliance · Olasco Multi Hub" };
 
-export default function AppliancesPage() {
-  const products = listProducts();
-  const settings = getSettings();
+export default async function AppliancesPage() {
+  const [products, settings] = await Promise.all([listProducts(), getSettings()]);
 
   return (
     <>

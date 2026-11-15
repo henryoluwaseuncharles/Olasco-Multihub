@@ -34,9 +34,8 @@ const services: {
   },
 ];
 
-export default function HomePage() {
-  const settings = getSettings();
-  const vendors = listVendors();
+export default async function HomePage() {
+  const [settings, vendors] = await Promise.all([getSettings(), listVendors()]);
 
   return (
     <>

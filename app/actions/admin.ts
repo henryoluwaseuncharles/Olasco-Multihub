@@ -1,8 +1,10 @@
 "use server";
 
+import { FieldValue } from "firebase-admin/firestore";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
-import { getDb, newId, resetDemoData } from "@/lib/db";
+import { COLLECTIONS, getFirestoreDb, newId, SETTINGS_DOC } from "@/lib/firebase";
+import { resetDemoData } from "@/lib/seed";
 import { isFinal, nextStatus, type OrderType } from "@/lib/types";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -17,6 +19,30 @@ function refresh() {
 
 const fail = (error: string): Result => ({ ok: false, error });
 const ok = (): Result => ({ ok: true });
+
+type OrderDoc = {
+  type: OrderType;
+  status: string;
+  items?: { productId?: string | null; qty: number; name?: string }[];
+};
+
+async function findOrder(orderNo: string) {
+  const snap = await getFirestoreDb()
+    .collection(COLLECTIONS.orders)
+    .where("orderNo", "==", orderNo)
+    .limit(1)
+    .get();
+  if (snap.empty) return undefined;
+  const doc = snap.docs[0];
+  return { ref: doc.ref, id: doc.id, data: doc.data() as OrderDoc };
+}
+
+const historyEntry = (status: string, note?: string | null) => ({
+  id: newId("h"),
+  status,
+  note: note ?? null,
+  createdAt: Date.now(),
+});
 
 /* ------------------------------- vendors ------------------------------- */
 
@@ -36,22 +62,23 @@ export async function saveVendor(input: {
   const emoji = text(input.emoji) || "🍽️";
   const image = text(input.image) || null;
 
-  const db = getDb();
+  const db = getFirestoreDb();
+  const collection = db.collection(COLLECTIONS.vendors);
   if (input.id) {
-    db.prepare("UPDATE vendors SET name = ?, cuisine = ?, eta = ?, emoji = ?, image = ? WHERE id = ?").run(
+    await collection.doc(input.id).update({ name, cuisine, eta, emoji, image });
+  } else {
+    const snap = await collection.get();
+    const sort = snap.docs.reduce((max, doc) => Math.max(max, Number(doc.get("sort") ?? 0)), 0) + 1;
+    await collection.doc(newId("v")).set({
       name,
       cuisine,
       eta,
+      rating: 4.5,
       emoji,
       image,
-      input.id,
-    );
-  } else {
-    const sort =
-      ((db.prepare("SELECT MAX(sort) AS s FROM vendors").get() as { s: number | null }).s ?? 0) + 1;
-    db.prepare(
-      "INSERT INTO vendors (id, name, cuisine, eta, rating, emoji, image, is_open, sort) VALUES (?, ?, ?, ?, 4.5, ?, ?, 1, ?)",
-    ).run(newId("v"), name, cuisine, eta, emoji, image, sort);
+      isOpen: 1,
+      sort,
+    });
   }
   refresh();
   return ok();
@@ -59,14 +86,22 @@ export async function saveVendor(input: {
 
 export async function toggleVendor(id: string): Promise<Result> {
   await requireAdmin();
-  getDb().prepare("UPDATE vendors SET is_open = CASE is_open WHEN 1 THEN 0 ELSE 1 END WHERE id = ?").run(id);
+  const ref = getFirestoreDb().collection(COLLECTIONS.vendors).doc(id);
+  const snap = await ref.get();
+  if (!snap.exists) return fail("Restaurant not found.");
+  await ref.update({ isOpen: Number(snap.get("isOpen") ?? 1) === 1 ? 0 : 1 });
   refresh();
   return ok();
 }
 
 export async function deleteVendor(id: string): Promise<Result> {
   await requireAdmin();
-  getDb().prepare("DELETE FROM vendors WHERE id = ?").run(id);
+  const db = getFirestoreDb();
+  const items = await db.collection(COLLECTIONS.menuItems).where("vendorId", "==", id).get();
+  const batch = db.batch();
+  for (const doc of items.docs) batch.delete(doc.ref);
+  batch.delete(db.collection(COLLECTIONS.vendors).doc(id));
+  await batch.commit();
   refresh();
   return ok();
 }
@@ -85,22 +120,21 @@ export async function saveMenuItem(input: {
   if (price < 1) return fail("Add a price for this item.");
   const description = text(input.description);
 
-  const db = getDb();
+  const db = getFirestoreDb();
+  const collection = db.collection(COLLECTIONS.menuItems);
   if (input.id) {
-    db.prepare("UPDATE menu_items SET name = ?, description = ?, price = ? WHERE id = ?").run(
-      name,
-      description || null,
-      price,
-      input.id,
-    );
+    await collection.doc(input.id).update({ name, description: description || null, price });
   } else {
-    const sort =
-      ((db.prepare("SELECT MAX(sort) AS s FROM menu_items WHERE vendor_id = ?").get(input.vendorId) as {
-        s: number | null;
-      }).s ?? 0) + 1;
-    db.prepare(
-      "INSERT INTO menu_items (id, vendor_id, name, description, price, is_available, sort) VALUES (?, ?, ?, ?, ?, 1, ?)",
-    ).run(newId("m"), input.vendorId, name, description || null, price, sort);
+    const snap = await collection.where("vendorId", "==", input.vendorId).get();
+    const sort = snap.docs.reduce((max, doc) => Math.max(max, Number(doc.get("sort") ?? 0)), 0) + 1;
+    await collection.doc(newId("m")).set({
+      vendorId: input.vendorId,
+      name,
+      description: description || null,
+      price,
+      isAvailable: 1,
+      sort,
+    });
   }
   refresh();
   return ok();
@@ -108,16 +142,17 @@ export async function saveMenuItem(input: {
 
 export async function toggleMenuItem(id: string): Promise<Result> {
   await requireAdmin();
-  getDb()
-    .prepare("UPDATE menu_items SET is_available = CASE is_available WHEN 1 THEN 0 ELSE 1 END WHERE id = ?")
-    .run(id);
+  const ref = getFirestoreDb().collection(COLLECTIONS.menuItems).doc(id);
+  const snap = await ref.get();
+  if (!snap.exists) return fail("Item not found.");
+  await ref.update({ isAvailable: Number(snap.get("isAvailable") ?? 1) === 1 ? 0 : 1 });
   refresh();
   return ok();
 }
 
 export async function deleteMenuItem(id: string): Promise<Result> {
   await requireAdmin();
-  getDb().prepare("DELETE FROM menu_items WHERE id = ?").run(id);
+  await getFirestoreDb().collection(COLLECTIONS.menuItems).doc(id).delete();
   refresh();
   return ok();
 }
@@ -143,17 +178,29 @@ export async function saveProduct(input: {
   const emoji = text(input.emoji) || "📦";
   const description = text(input.description);
 
-  const db = getDb();
+  const db = getFirestoreDb();
+  const collection = db.collection(COLLECTIONS.products);
   if (input.id) {
-    db.prepare(
-      "UPDATE products SET name = ?, category = ?, price = ?, stock = ?, emoji = ?, description = ? WHERE id = ?",
-    ).run(name, category, price, stock, emoji, description || null, input.id);
+    await collection.doc(input.id).update({
+      name,
+      category,
+      price,
+      stock,
+      emoji,
+      description: description || null,
+    });
   } else {
-    const sort =
-      ((db.prepare("SELECT MAX(sort) AS s FROM products").get() as { s: number | null }).s ?? 0) + 1;
-    db.prepare(
-      "INSERT INTO products (id, name, category, price, stock, emoji, description, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-    ).run(newId("p"), name, category, price, stock, emoji, description || null, sort);
+    const snap = await collection.get();
+    const sort = snap.docs.reduce((max, doc) => Math.max(max, Number(doc.get("sort") ?? 0)), 0) + 1;
+    await collection.doc(newId("p")).set({
+      name,
+      category,
+      price,
+      stock,
+      emoji,
+      description: description || null,
+      sort,
+    });
   }
   refresh();
   return ok();
@@ -161,7 +208,7 @@ export async function saveProduct(input: {
 
 export async function deleteProduct(id: string): Promise<Result> {
   await requireAdmin();
-  getDb().prepare("DELETE FROM products WHERE id = ?").run(id);
+  await getFirestoreDb().collection(COLLECTIONS.products).doc(id).delete();
   refresh();
   return ok();
 }
@@ -185,19 +232,11 @@ export async function saveRider(input: {
     ? text(input.status)
     : "available";
 
-  const db = getDb();
+  const collection = getFirestoreDb().collection(COLLECTIONS.riders);
   if (input.id) {
-    db.prepare("UPDATE riders SET name = ?, phone = ?, vehicle = ?, status = ? WHERE id = ?").run(
-      name,
-      phone,
-      vehicle,
-      status,
-      input.id,
-    );
+    await collection.doc(input.id).update({ name, phone, vehicle, status });
   } else {
-    db.prepare(
-      "INSERT INTO riders (id, name, phone, vehicle, status, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-    ).run(newId("r"), name, phone, vehicle, status, Date.now());
+    await collection.doc(newId("r")).set({ name, phone, vehicle, status, createdAt: Date.now() });
   }
   refresh();
   return ok();
@@ -206,141 +245,131 @@ export async function saveRider(input: {
 export async function setRiderStatus(id: string, status: string): Promise<Result> {
   await requireAdmin();
   if (!["available", "busy", "offline"].includes(status)) return fail("Unknown rider status.");
-  getDb().prepare("UPDATE riders SET status = ? WHERE id = ?").run(status, id);
+  await getFirestoreDb().collection(COLLECTIONS.riders).doc(id).update({ status });
   refresh();
   return ok();
 }
 
 export async function deleteRider(id: string): Promise<Result> {
   await requireAdmin();
-  const jobs = getDb()
-    .prepare(
-      "SELECT COUNT(*) AS c FROM orders WHERE rider_id = ? AND status NOT IN ('Delivered', 'Cancelled')",
-    )
-    .get(id) as { c: number };
-  if (jobs.c > 0) return fail("This rider still has active jobs. Reassign them first.");
-  getDb().prepare("DELETE FROM riders WHERE id = ?").run(id);
+  const active = await getFirestoreDb()
+    .collection(COLLECTIONS.orders)
+    .where("riderId", "==", id)
+    .get();
+  const jobs = active.docs.filter((doc) => !isFinal(String(doc.get("status")))).length;
+  if (jobs > 0) return fail("This rider still has active jobs. Reassign them first.");
+  await getFirestoreDb().collection(COLLECTIONS.riders).doc(id).delete();
   refresh();
   return ok();
 }
 
 /* ------------------------------- orders ------------------------------- */
 
-function addHistory(orderId: string, status: string, note?: string) {
-  getDb()
-    .prepare(
-      "INSERT INTO order_history (id, order_id, status, note, created_at) VALUES (?, ?, ?, ?, ?)",
-    )
-    .run(newId("h"), orderId, status, note ?? null, Date.now());
-}
-
 export async function advanceOrder(orderNo: string): Promise<Result> {
   await requireAdmin();
-  const db = getDb();
-  const order = db
-    .prepare("SELECT id, type, status FROM orders WHERE order_no = ?")
-    .get(orderNo) as { id: string; type: OrderType; status: string } | undefined;
+  const order = await findOrder(orderNo);
   if (!order) return fail("Order not found.");
-  if (isFinal(order.status)) return fail("This order is already closed.");
+  if (isFinal(order.data.status)) return fail("This order is already closed.");
 
-  const next = nextStatus(order.type, order.status);
+  const next = nextStatus(order.data.type, order.data.status);
   if (!next) return fail("No further status for this order.");
 
-  if (order.type === "appliance" && order.status === "New" && next === "Confirmed") {
-    const items = db
-      .prepare("SELECT product_id AS productId, qty FROM order_items WHERE order_id = ? AND product_id IS NOT NULL")
-      .all(order.id) as { productId: string; qty: number }[];
+  const db = getFirestoreDb();
+
+  if (order.data.type === "appliance" && order.data.status === "New" && next === "Confirmed") {
+    const items = (order.data.items ?? []).filter((item) => item.productId);
     for (const item of items) {
-      const product = db
-        .prepare("SELECT name, stock FROM products WHERE id = ?")
-        .get(item.productId) as { name: string; stock: number } | undefined;
-      if (!product) continue;
-      if (product.stock < item.qty) {
-        return fail(`${product.name} is out of stock. Update the catalogue or cancel the order.`);
+      const productSnap = await db.collection(COLLECTIONS.products).doc(String(item.productId)).get();
+      if (!productSnap.exists) continue;
+      if (Number(productSnap.get("stock") ?? 0) < item.qty) {
+        return fail(
+          `${String(productSnap.get("name"))} is out of stock. Update the catalogue or cancel the order.`,
+        );
       }
     }
+    const batch = db.batch();
     for (const item of items) {
-      db.prepare("UPDATE products SET stock = MAX(0, stock - ?) WHERE id = ?").run(
-        item.qty,
-        item.productId,
-      );
+      batch.update(db.collection(COLLECTIONS.products).doc(String(item.productId)), {
+        stock: FieldValue.increment(-item.qty),
+      });
     }
+    await batch.commit();
   }
 
-  db.prepare("UPDATE orders SET status = ?, updated_at = ? WHERE id = ?").run(next, Date.now(), order.id);
-  if (next === "Delivered") {
-    db.prepare("UPDATE orders SET is_paid = 1 WHERE id = ?").run(order.id);
-  }
-  addHistory(order.id, next);
+  await order.ref.update({
+    status: next,
+    updatedAt: Date.now(),
+    ...(next === "Delivered" ? { isPaid: 1 } : {}),
+    history: FieldValue.arrayUnion(historyEntry(next)),
+  });
   refresh();
   return ok();
 }
 
 export async function cancelOrderAdmin(orderNo: string, reason?: string): Promise<Result> {
   await requireAdmin();
-  const db = getDb();
-  const order = db
-    .prepare("SELECT id, type, status FROM orders WHERE order_no = ?")
-    .get(orderNo) as { id: string; type: OrderType; status: string } | undefined;
+  const order = await findOrder(orderNo);
   if (!order) return fail("Order not found.");
-  if (order.status === "Delivered") return fail("Delivered orders cannot be cancelled.");
-  if (order.status === "Cancelled") return fail("This order is already cancelled.");
+  if (order.data.status === "Delivered") return fail("Delivered orders cannot be cancelled.");
+  if (order.data.status === "Cancelled") return fail("This order is already cancelled.");
 
-  if (order.type === "appliance" && order.status !== "New") {
-    const items = db
-      .prepare("SELECT product_id AS productId, qty FROM order_items WHERE order_id = ? AND product_id IS NOT NULL")
-      .all(order.id) as { productId: string; qty: number }[];
+  const db = getFirestoreDb();
+
+  if (order.data.type === "appliance" && order.data.status !== "New") {
+    const items = (order.data.items ?? []).filter((item) => item.productId);
+    const batch = db.batch();
     for (const item of items) {
-      db.prepare("UPDATE products SET stock = stock + ? WHERE id = ?").run(item.qty, item.productId);
+      batch.update(db.collection(COLLECTIONS.products).doc(String(item.productId)), {
+        stock: FieldValue.increment(item.qty),
+      });
     }
+    await batch.commit();
   }
 
-  db.prepare("UPDATE orders SET status = 'Cancelled', updated_at = ? WHERE id = ?").run(
-    Date.now(),
-    order.id,
-  );
-  addHistory(order.id, "Cancelled", text(reason) || "Cancelled by admin");
+  await order.ref.update({
+    status: "Cancelled",
+    updatedAt: Date.now(),
+    history: FieldValue.arrayUnion(historyEntry("Cancelled", text(reason) || "Cancelled by admin")),
+  });
   refresh();
   return ok();
 }
 
 export async function markOrderPaid(orderNo: string): Promise<Result> {
   await requireAdmin();
-  const db = getDb();
-  const order = db
-    .prepare("SELECT id FROM orders WHERE order_no = ?")
-    .get(orderNo) as { id: string } | undefined;
+  const order = await findOrder(orderNo);
   if (!order) return fail("Order not found.");
-  db.prepare("UPDATE orders SET is_paid = 1, updated_at = ? WHERE id = ?").run(Date.now(), order.id);
-  addHistory(order.id, "Payment received", "Marked as paid by admin");
+  await order.ref.update({
+    isPaid: 1,
+    updatedAt: Date.now(),
+    history: FieldValue.arrayUnion(historyEntry("Payment received", "Marked as paid by admin")),
+  });
   refresh();
   return ok();
 }
 
 export async function assignRider(orderNo: string, riderId: string): Promise<Result> {
   await requireAdmin();
-  const db = getDb();
-  const order = db
-    .prepare("SELECT id, type, status FROM orders WHERE order_no = ?")
-    .get(orderNo) as { id: string; type: OrderType; status: string } | undefined;
+  const db = getFirestoreDb();
+  const order = await findOrder(orderNo);
   if (!order) return fail("Order not found.");
 
-  const rider = riderId
-    ? (db.prepare("SELECT id, name FROM riders WHERE id = ?").get(riderId) as
-        | { id: string; name: string }
-        | undefined)
-    : undefined;
-
-  db.prepare("UPDATE orders SET rider_id = ?, updated_at = ? WHERE id = ?").run(
-    rider?.id ?? null,
-    Date.now(),
-    order.id,
-  );
-
-  if (order.type === "parcel" && order.status === "New" && rider) {
-    db.prepare("UPDATE orders SET status = 'Rider assigned' WHERE id = ?").run(order.id);
-    addHistory(order.id, "Rider assigned", `Assigned to ${rider.name}`);
+  let riderName: string | null = null;
+  if (riderId) {
+    const riderSnap = await db.collection(COLLECTIONS.riders).doc(riderId).get();
+    if (riderSnap.exists) riderName = String(riderSnap.get("name") ?? "");
   }
+
+  const update: Record<string, unknown> = { riderId: riderId || null, updatedAt: Date.now() };
+
+  if (order.data.type === "parcel" && order.data.status === "New" && riderId) {
+    update.status = "Rider assigned";
+    update.history = FieldValue.arrayUnion(
+      historyEntry("Rider assigned", riderName ? `Assigned to ${riderName}` : undefined),
+    );
+  }
+
+  await order.ref.update(update);
   refresh();
   return ok();
 }
@@ -363,15 +392,18 @@ export async function saveSettings(input: Record<string, string | number>): Prom
   ];
   const textKeys = ["whatsapp", "phone", "businessAddress", "adminPin"];
 
+  const update: Record<string, string | number> = {};
   for (const [key, value] of Object.entries(input)) {
     if (!numericKeys.includes(key) && !textKeys.includes(key)) continue;
-    const stored = numericKeys.includes(key) ? String(Math.max(0, Number(value) || 0)) : text(value);
-    getDb()
-      .prepare(
-        "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-      )
-      .run(key, stored);
+    update[key] = numericKeys.includes(key)
+      ? Math.max(0, Number(value) || 0)
+      : text(value);
   }
+
+  await getFirestoreDb()
+    .collection(COLLECTIONS.settings)
+    .doc(SETTINGS_DOC)
+    .set(update, { merge: true });
 
   refresh();
   return ok();
@@ -379,7 +411,7 @@ export async function saveSettings(input: Record<string, string | number>): Prom
 
 export async function resetDemo(): Promise<Result> {
   await requireAdmin();
-  resetDemoData();
+  await resetDemoData();
   refresh();
   return ok();
 }

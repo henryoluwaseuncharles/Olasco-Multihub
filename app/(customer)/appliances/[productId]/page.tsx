@@ -12,9 +12,9 @@ export default async function ProductPage({
   params: Promise<{ productId: string }>;
 }) {
   const { productId } = await params;
-  const product = getProduct(productId);
+  const product = await getProduct(productId);
   if (!product) notFound();
-  const settings = getSettings();
+  const settings = await getSettings();
 
   return (
     <>

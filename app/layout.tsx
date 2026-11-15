@@ -8,6 +8,9 @@ export const metadata: Metadata = {
   applicationName: "Olasco Multi Hub",
 };
 
+// Every page reads live Firestore data, so render on demand instead of at build time.
+export const dynamic = "force-dynamic";
+
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,

@@ -16,9 +16,9 @@ export default async function AdminVendorMenuPage({
   params: Promise<{ vendorId: string }>;
 }) {
   const { vendorId } = await params;
-  const vendor = getVendor(vendorId);
+  const vendor = await getVendor(vendorId);
   if (!vendor) notFound();
-  const items = listMenu(vendor.id);
+  const items = await listMenu(vendor.id);
   const soldOut = items.filter((item) => !item.isAvailable).length;
 
   return (

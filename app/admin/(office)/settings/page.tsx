@@ -3,8 +3,8 @@ import { getSettings } from "@/lib/data";
 
 export const metadata = { title: "Pricing & Settings · Olasco Admin" };
 
-export default function AdminSettingsPage() {
-  const settings = getSettings();
+export default async function AdminSettingsPage() {
+  const settings = await getSettings();
 
   return (
     <div className="admin-page">

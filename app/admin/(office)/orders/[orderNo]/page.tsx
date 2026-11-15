@@ -12,12 +12,14 @@ export default async function AdminOrderDetailPage({
   params: Promise<{ orderNo: string }>;
 }) {
   const { orderNo } = await params;
-  const order = getOrderByNo(orderNo);
+  const order = await getOrderByNo(orderNo);
   if (!order) notFound();
 
-  const items = getOrderItems(order.id);
-  const history = getOrderHistory(order.id);
-  const riders = listRiders();
+  const [items, history, riders] = await Promise.all([
+    getOrderItems(order.id),
+    getOrderHistory(order.id),
+    listRiders(),
+  ]);
   const flow = FLOWS[order.type];
   const currentIndex = flow.indexOf(order.status);
   const next = isFinal(order.status) ? null : nextStatus(order.type, order.status);
