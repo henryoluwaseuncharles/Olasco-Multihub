@@ -64,11 +64,17 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 1. Create a Firebase project and upgrade it to the **Blaze** plan (App Hosting requires pay-as-you-go).
 2. Enable **Firestore** (Native mode) in the Firebase console.
 3. Put your project ID in `.firebaserc`.
-4. Create the admin session secret:
+4. Grant the App Hosting runtime service account access to Firestore (it is not granted by default):
+   ```bash
+   gcloud projects add-iam-policy-binding YOUR_PROJECT_ID \
+     --member="serviceAccount:firebase-app-hosting-compute@YOUR_PROJECT_ID.iam.gserviceaccount.com" \
+     --role="roles/datastore.user"
+   ```
+5. Create the admin session secret:
    ```bash
    firebase apphosting:secrets:set OLASCO_SECRET
    ```
-5. Deploy:
+6. Deploy:
    ```bash
    firebase deploy
    ```
