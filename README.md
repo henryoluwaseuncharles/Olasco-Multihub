@@ -7,7 +7,7 @@ Next.js app for **Olasco Multi Hub** (Ogbomoso delivery service) with a mobile-f
 - **Next.js 16** (App Router) + **React 19** + **TypeScript**
 - **Firebase Firestore** (via the Firebase Admin SDK) for all data
 - Server Components/Server Actions for admin, WhatsApp handoff for customer requests
-- **Firebase App Hosting** (Cloud Run) for deployment
+- **Vercel** for deployment (Firebase App Hosting config is also included for a future Blaze upgrade)
 
 ## Getting started
 
@@ -59,31 +59,58 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 - **Default PIN:** `1234` (can be changed in Pricing & Settings).
 - Manage orders, vendors/menus, products, riders, customers, payments, and settings. Demo orders/data are seeded on first run.
 
-## Deploy to Firebase App Hosting
+## Deploy to Vercel + Firestore (free)
 
-1. Create a Firebase project and upgrade it to the **Blaze** plan (App Hosting requires pay-as-you-go).
-2. Enable **Firestore** (Native mode) in the Firebase console.
-3. Put your project ID in `.firebaserc`.
-4. Grant the App Hosting runtime service account access to Firestore (it is not granted by default):
+Firestore works on the **free Spark plan**. Only the hosting needs a server, so the app deploys to **Vercel** while Firebase stays as the database.
+
+1. **Enable Firestore** in the Firebase console (Native mode). Stay on Spark.
+2. **Create a service account key:** Firebase console → Project settings → **Service accounts** → **Generate new private key**. The downloaded JSON has `project_id`, `client_email` and `private_key`.
+3. **Deploy the Firestore rules** (deny all direct client access — the Admin SDK bypasses them):
    ```bash
-   gcloud projects add-iam-policy-binding YOUR_PROJECT_ID \
-     --member="serviceAccount:firebase-app-hosting-compute@YOUR_PROJECT_ID.iam.gserviceaccount.com" \
-     --role="roles/datastore.user"
+   firebase deploy --only firestore:rules
    ```
-5. Create the admin session secret:
-   ```bash
-   firebase apphosting:secrets:set OLASCO_SECRET
-   ```
-6. Deploy:
-   ```bash
-   firebase deploy
-   ```
-   On the first run, `firebase deploy` creates the App Hosting backend (`olasco-multihub`) defined in `firebase.json`, builds in Cloud Build and rolls out to Cloud Run. You can also connect the GitHub repo in the console for automatic rollouts on push to `main`.
+4. **Import the repo into Vercel:** [vercel.com/new](https://vercel.com/new) → import `Master-Henry/Olasco-Multihub`. Vercel auto-detects Next.js; keep the default build settings.
+5. **Add environment variables** in Vercel (Project → Settings → Environment Variables):
+
+   | Key | Value |
+   | --- | --- |
+   | `FIREBASE_PROJECT_ID` | `sdlogistics-4a71f` (or the `project_id` from the JSON) |
+   | `FIREBASE_CLIENT_EMAIL` | `client_email` from the JSON |
+   | `FIREBASE_PRIVATE_KEY` | `private_key` from the JSON (paste the whole value, including `-----BEGIN/END PRIVATE KEY-----`) |
+   | `OLASCO_SECRET` | a random 32-byte hex string (see below) |
+   | `OLASCO_SEED_DEMO` | `true` |
+
+6. **Deploy.** Every push to `main` redeploys automatically. Add your custom domain under Project → Settings → Domains (free SSL).
+
+Generate the admin secret with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+> `FIREBASE_PRIVATE_KEY` only needs its newlines escaped as `\n` if your tooling collapses them; the app converts `\n` back to real newlines automatically.
+
+### Optional: Firebase App Hosting (needs Blaze)
+
+If you later upgrade to the **Blaze** plan, the repo is already configured for Firebase App Hosting:
+
+```bash
+firebase apphosting:secrets:set OLASCO_SECRET
+firebase deploy
+```
+
+`apphosting.yaml` sets the Cloud Run sizing and secrets, and `firebase.json` defines the `olasco-multihub` backend. Grant the runtime service account Firestore access:
+
+```bash
+gcloud projects add-iam-policy-binding YOUR_PROJECT_ID \
+  --member="serviceAccount:firebase-app-hosting-compute@YOUR_PROJECT_ID.iam.gserviceaccount.com" \
+  --role="roles/datastore.user"
+```
 
 Configuration files:
 
 - `apphosting.yaml` – Cloud Run sizing and environment/secrets for App Hosting.
-- `firebase.json` / `.firebaserc` – backend, Firestore rules and indexes.
+- `firebase.json` / `.firebaserc` – App Hosting backend, Firestore rules and indexes.
 - `firestore.rules` – denies all direct client access (the Admin SDK bypasses rules).
 
 ## Notes

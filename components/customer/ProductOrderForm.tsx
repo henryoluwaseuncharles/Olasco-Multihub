@@ -47,7 +47,7 @@ export function ProductOrderForm({
     ]
       .filter(Boolean)
       .join("\n");
-    openWhatsApp(message);
+    openWhatsApp(message, settings.whatsapp);
   };
 
   return (

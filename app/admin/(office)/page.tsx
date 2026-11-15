@@ -1,18 +1,20 @@
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/Icon";
 import { OrdersTable } from "@/components/admin/OrdersTable";
-import { listOrders, listRiders, orderTypeCounts } from "@/lib/data";
+import { listOrders, listRiders } from "@/lib/data";
 import { naira, timeAgo } from "@/lib/format";
 import { isFinal, TYPE_LABEL, type OrderType } from "@/lib/types";
 
 export const metadata = { title: "Dashboard · Olasco Admin" };
 
 export default async function AdminDashboardPage() {
-  const [orders, riders, counts] = await Promise.all([
-    listOrders(),
-    listRiders(),
-    orderTypeCounts(),
-  ]);
+  const [orders, riders] = await Promise.all([listOrders(), listRiders()]);
+
+  const counts: Record<OrderType, number> = { food: 0, parcel: 0, appliance: 0 };
+  for (const order of orders) {
+    if (order.status === "Cancelled") continue;
+    counts[order.type] = (counts[order.type] ?? 0) + 1;
+  }
 
   const today = new Date().toDateString();
   const todayCount = orders.filter(

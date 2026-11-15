@@ -42,7 +42,7 @@ export function PickupForm({ settings }: { settings: Settings }) {
     ]
       .filter(Boolean)
       .join("\n");
-    openWhatsApp(message);
+    openWhatsApp(message, settings.whatsapp);
   };
 
   return (

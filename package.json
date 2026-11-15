@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "description": "Olasco Multi Hub - customer ordering app and admin office",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
