@@ -53,9 +53,11 @@ export function AdminLoginForm() {
         {pending ? "Checking…" : "Enter Admin Office"}
       </button>
 
-      <p className="admin-pin-hint">
-        Demo PIN: <b>1234</b> — change it in Pricing &amp; Settings.
-      </p>
+      {process.env.NODE_ENV !== "production" ? (
+        <p className="admin-pin-hint">
+          Demo PIN: <b>1234</b> — change it in Pricing &amp; Settings.
+        </p>
+      ) : null}
     </form>
   );
 }

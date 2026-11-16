@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/Icon";
 import { VendorCard } from "@/components/customer/VendorCard";
-import { getSettings, listVendors } from "@/lib/data";
+import { getPublicSettings, listVendors } from "@/lib/data";
 import { greeting } from "@/lib/format";
 
 const services: {
@@ -35,7 +35,7 @@ const services: {
 ];
 
 export default async function HomePage() {
-  const [settings, vendors] = await Promise.all([getSettings(), listVendors()]);
+  const [settings, vendors] = await Promise.all([getPublicSettings(), listVendors()]);
 
   return (
     <>
