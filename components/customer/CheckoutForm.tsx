@@ -5,40 +5,53 @@ import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import { naira } from "@/lib/format";
 import { openWhatsApp } from "@/lib/whatsapp";
-import { PAY_METHODS, type PublicSettings } from "@/lib/types";
+import type { PublicSettings } from "@/lib/types";
 import { useCart } from "./CartProvider";
 
-export function CheckoutForm({ settings }: { settings: PublicSettings }) {
-  const { cart, ready, subtotal, count, decrement, add, clear } = useCart();
+export function CheckoutForm({
+  settings,
+  vendorId,
+}: {
+  settings: PublicSettings;
+  vendorId?: string;
+}) {
+  const { vendors, ready, add, decrement, removeVendor } = useCart();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [note, setNote] = useState("");
-  const [pay, setPay] = useState<string>(PAY_METHODS[0]);
   const [error, setError] = useState("");
 
-  const delivery = settings.baseFee;
-  const service = Math.round((subtotal * settings.serviceFeePct) / 100);
-  const total = subtotal + delivery + service;
+  const group = vendorId
+    ? vendors.find((entry) => entry.vendorId === vendorId)
+    : vendors[0];
 
   if (!ready) {
-    return <div className="page-pad"><div className="skeleton-block" /></div>;
+    return (
+      <div className="page-pad">
+        <div className="skeleton-block" />
+      </div>
+    );
   }
 
-  if (!cart || cart.items.length === 0) {
+  if (!group || group.items.length === 0) {
     return (
       <div className="page-pad">
         <div className="empty-state">
           <span className="empty-emoji">🛒</span>
-          <b>Your cart is empty</b>
+          <b>Nothing to check out</b>
           <p>Add a meal from a restaurant and it will show up here.</p>
-          <Link href="/food" className="btn btn-primary btn-sm">
-            Browse restaurants
+          <Link href={vendors.length ? "/cart" : "/food"} className="btn btn-primary btn-sm">
+            {vendors.length ? "Back to cart" : "Browse restaurants"}
           </Link>
         </div>
       </div>
     );
   }
+
+  const count = group.items.reduce((sum, line) => sum + line.qty, 0);
+  const subtotal = group.items.reduce((sum, line) => sum + line.qty * line.price, 0);
+  const total = subtotal;
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -47,17 +60,14 @@ export function CheckoutForm({ settings }: { settings: PublicSettings }) {
       setError("Please add your name, phone number and delivery address.");
       return;
     }
-    const lines = cart.items.map((line) => `- ${line.qty}x ${line.name} - ${naira(line.price * line.qty)}`);
+    const lines = group.items.map((line) => `- ${line.qty}x ${line.name} - ${naira(line.price * line.qty)}`);
     const message = [
       "*Food Delivery order - Olasco Multi Hub*",
       "",
-      `*Restaurant:* ${cart.vendorName}`,
+      `*Restaurant:* ${group.vendorName}`,
       "*Items:*",
       ...lines,
       "",
-      `Subtotal: ${naira(subtotal)}`,
-      `Delivery fee: ${naira(delivery)}`,
-      `Service fee (${settings.serviceFeePct}%): ${naira(service)}`,
       `*Total: ${naira(total)}*`,
       "",
       "*Customer details*",
@@ -65,12 +75,11 @@ export function CheckoutForm({ settings }: { settings: PublicSettings }) {
       `Phone: ${phone}`,
       `Address: ${address}`,
       note ? `Note: ${note}` : null,
-      `Payment: ${pay}`,
     ]
       .filter(Boolean)
       .join("\n");
     openWhatsApp(message, settings.whatsapp);
-    clear();
+    removeVendor(group.vendorId);
   };
 
   return (
@@ -81,9 +90,9 @@ export function CheckoutForm({ settings }: { settings: PublicSettings }) {
         </span>
         <div>
           <span>Ordering from</span>
-          <b>{cart.vendorName}</b>
+          <b>{group.vendorName}</b>
         </div>
-        <button type="button" className="link-btn danger" onClick={clear}>
+        <button type="button" className="link-btn danger" onClick={() => removeVendor(group.vendorId)}>
           Clear
         </button>
       </div>
@@ -91,21 +100,31 @@ export function CheckoutForm({ settings }: { settings: PublicSettings }) {
       <section className="panel">
         <div className="panel-head">
           <h2>Your order</h2>
-          <span>{count} items</span>
+          <span>
+            {count} {count === 1 ? "item" : "items"}
+          </span>
         </div>
         <div className="cart-lines">
-          {cart.items.map((line) => (
+          {group.items.map((line) => (
             <div className="cart-line" key={line.id}>
               <div className="cart-line-copy">
                 <b>{line.name}</b>
                 <span>{naira(line.price)} each</span>
               </div>
               <div className="stepper stepper-sm">
-                <button type="button" onClick={() => decrement(line.id)} aria-label={`Remove one ${line.name}`}>
+                <button
+                  type="button"
+                  onClick={() => decrement(group.vendorId, line.id)}
+                  aria-label={`Remove one ${line.name}`}
+                >
                   <Icon name="minus" size={14} />
                 </button>
                 <b>{line.qty}</b>
-                <button type="button" onClick={() => add({ id: cart.vendorId, name: cart.vendorName }, line)} aria-label={`Add one ${line.name}`}>
+                <button
+                  type="button"
+                  onClick={() => add({ id: group.vendorId, name: group.vendorName }, line)}
+                  aria-label={`Add one ${line.name}`}
+                >
                   <Icon name="plus" size={14} />
                 </button>
               </div>
@@ -137,29 +156,11 @@ export function CheckoutForm({ settings }: { settings: PublicSettings }) {
         </div>
       </section>
 
-      <section className="panel">
-        <div className="panel-head">
-          <h2>Payment</h2>
-        </div>
-        <div className="pay-options">
-          {PAY_METHODS.map((method) => (
-            <button type="button" key={method} className={`pay-option ${pay === method ? "is-on" : ""}`} onClick={() => setPay(method)}>
-              <span className="pay-radio" />
-              <span>
-                <b>{method}</b>
-                <small>{method === "Pay on delivery" ? "Pay cash or transfer when it arrives" : "Pay now by transfer or card"}</small>
-              </span>
-              {pay === method ? <Icon name="check" size={17} /> : null}
-            </button>
-          ))}
-        </div>
-      </section>
-
       <section className="summary">
-        <div><span>Subtotal</span><span>{naira(subtotal)}</span></div>
-        <div><span>Delivery fee</span><span>{naira(delivery)}</span></div>
-        <div><span>Service fee ({settings.serviceFeePct}%)</span><span>{naira(service)}</span></div>
-        <div className="summary-total"><span>Total</span><span>{naira(total)}</span></div>
+        <div className="summary-total">
+          <span>Total</span>
+          <span>{naira(total)}</span>
+        </div>
       </section>
 
       {error ? (

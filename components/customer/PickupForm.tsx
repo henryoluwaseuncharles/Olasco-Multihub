@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import { naira } from "@/lib/format";
 import { openWhatsApp } from "@/lib/whatsapp";
-import { PAY_METHODS, type PublicSettings } from "@/lib/types";
+import type { PublicSettings } from "@/lib/types";
 
 export function PickupForm({ settings }: { settings: PublicSettings }) {
   const [item, setItem] = useState("");
@@ -14,7 +14,6 @@ export function PickupForm({ settings }: { settings: PublicSettings }) {
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [note, setNote] = useState("");
-  const [pay, setPay] = useState<string>(PAY_METHODS[0]);
   const [error, setError] = useState("");
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -37,7 +36,6 @@ export function PickupForm({ settings }: { settings: PublicSettings }) {
       `Address: ${address}`,
       note ? `Note: ${note}` : null,
       "",
-      `*Payment:* ${pay}`,
       `*Handling & delivery:* ${naira(settings.pickupHandling)}`,
     ]
       .filter(Boolean)
@@ -89,24 +87,6 @@ export function PickupForm({ settings }: { settings: PublicSettings }) {
         <div className="field">
           <label htmlFor="note">Note (optional)</label>
           <input id="note" className="input" value={note} onChange={(event) => setNote(event.target.value)} placeholder="e.g. handle with care, call the store first" />
-        </div>
-      </section>
-
-      <section className="panel">
-        <div className="panel-head">
-          <h2>Payment</h2>
-        </div>
-        <div className="pay-options">
-          {PAY_METHODS.map((method) => (
-            <button type="button" key={method} className={`pay-option ${pay === method ? "is-on" : ""}`} onClick={() => setPay(method)}>
-              <span className="pay-radio" />
-              <span>
-                <b>{method}</b>
-                <small>{method === "Pay on delivery" ? "Pay when the item arrives" : "Pay now by transfer or card"}</small>
-              </span>
-              {pay === method ? <Icon name="check" size={17} /> : null}
-            </button>
-          ))}
         </div>
       </section>
 

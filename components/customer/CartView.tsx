@@ -3,11 +3,10 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { naira } from "@/lib/format";
-import type { PublicSettings } from "@/lib/types";
 import { useCart } from "./CartProvider";
 
-export function CartView({ settings }: { settings: PublicSettings }) {
-  const { cart, ready, count, subtotal, add, decrement, setQty, clear } = useCart();
+export function CartView() {
+  const { vendors, ready, count, add, decrement, setQty, clear } = useCart();
 
   if (!ready) {
     return (
@@ -17,7 +16,7 @@ export function CartView({ settings }: { settings: PublicSettings }) {
     );
   }
 
-  if (!cart || cart.items.length === 0) {
+  if (vendors.length === 0) {
     return (
       <div className="page-pad">
         <div className="empty-state">
@@ -32,98 +31,89 @@ export function CartView({ settings }: { settings: PublicSettings }) {
     );
   }
 
-  const delivery = settings.baseFee;
-  const service = Math.round((subtotal * settings.serviceFeePct) / 100);
-  const total = subtotal + delivery + service;
-
   return (
     <div className="page-pad checkout">
-      <div className="checkout-vendor">
-        <span className="checkout-vendor-icon">
-          <Icon name="utensils" size={20} />
+      <div className="cart-top">
+        <span>
+          <b>{count}</b> {count === 1 ? "item" : "items"} from {vendors.length}{" "}
+          {vendors.length === 1 ? "restaurant" : "restaurants"}
         </span>
-        <div>
-          <span>Ordering from</span>
-          <b>{cart.vendorName}</b>
-        </div>
         <button type="button" className="link-btn danger" onClick={clear}>
-          Clear
+          Clear all
         </button>
       </div>
 
-      <section className="panel">
-        <div className="panel-head">
-          <h2>Your cart</h2>
-          <span>
-            {count} {count === 1 ? "item" : "items"}
-          </span>
-        </div>
-        <div className="cart-lines">
-          {cart.items.map((line) => (
-            <div className="cart-line" key={line.id}>
-              <div className="cart-line-copy">
-                <b>{line.name}</b>
-                <span>{naira(line.price)} each</span>
-              </div>
-              <div className="stepper stepper-sm">
-                <button
-                  type="button"
-                  onClick={() => decrement(line.id)}
-                  aria-label={`Remove one ${line.name}`}
-                >
-                  <Icon name="minus" size={14} />
-                </button>
-                <b>{line.qty}</b>
-                <button
-                  type="button"
-                  onClick={() => add({ id: cart.vendorId, name: cart.vendorName }, line)}
-                  aria-label={`Add one ${line.name}`}
-                >
-                  <Icon name="plus" size={14} />
-                </button>
-              </div>
-              <span className="cart-line-total">{naira(line.price * line.qty)}</span>
-              <button
-                type="button"
-                className="cart-line-remove"
-                onClick={() => setQty(line.id, 0)}
-                aria-label={`Remove ${line.name} from cart`}
-              >
-                <Icon name="trash" size={15} />
-              </button>
+      {vendors.map((group) => {
+        const groupCount = group.items.reduce((sum, line) => sum + line.qty, 0);
+        const groupTotal = group.items.reduce((sum, line) => sum + line.qty * line.price, 0);
+
+        return (
+          <section className="panel" key={group.vendorId}>
+            <div className="panel-head">
+              <h2>{group.vendorName}</h2>
+              <span>
+                {groupCount} {groupCount === 1 ? "item" : "items"}
+              </span>
             </div>
-          ))}
-        </div>
-      </section>
 
-      <Link href={`/food/${cart.vendorId}`} className="add-more-link">
-        <Icon name="plus" size={15} /> Add more items
-      </Link>
+            <div className="cart-lines">
+              {group.items.map((line) => (
+                <div className="cart-line" key={line.id}>
+                  <div className="cart-line-copy">
+                    <b>{line.name}</b>
+                    <span>{naira(line.price)} each</span>
+                  </div>
+                  <div className="stepper stepper-sm">
+                    <button
+                      type="button"
+                      onClick={() => decrement(group.vendorId, line.id)}
+                      aria-label={`Remove one ${line.name}`}
+                    >
+                      <Icon name="minus" size={14} />
+                    </button>
+                    <b>{line.qty}</b>
+                    <button
+                      type="button"
+                      onClick={() => add({ id: group.vendorId, name: group.vendorName }, line)}
+                      aria-label={`Add one ${line.name}`}
+                    >
+                      <Icon name="plus" size={14} />
+                    </button>
+                  </div>
+                  <span className="cart-line-total">{naira(line.price * line.qty)}</span>
+                  <button
+                    type="button"
+                    className="cart-line-remove"
+                    onClick={() => setQty(group.vendorId, line.id, 0)}
+                    aria-label={`Remove ${line.name} from cart`}
+                  >
+                    <Icon name="trash" size={15} />
+                  </button>
+                </div>
+              ))}
+            </div>
 
-      <section className="summary">
-        <div>
-          <span>Subtotal</span>
-          <span>{naira(subtotal)}</span>
-        </div>
-        <div>
-          <span>Delivery fee</span>
-          <span>{naira(delivery)}</span>
-        </div>
-        <div>
-          <span>Service fee ({settings.serviceFeePct}%)</span>
-          <span>{naira(service)}</span>
-        </div>
-        <div className="summary-total">
-          <span>Total</span>
-          <span>{naira(total)}</span>
-        </div>
-      </section>
+            <Link href={`/food/${group.vendorId}`} className="add-more-link">
+              <Icon name="plus" size={15} /> Add more items
+            </Link>
 
-      <Link href="/checkout" className="btn btn-primary btn-block btn-lg">
-        Proceed to checkout · {naira(total)}
-      </Link>
+            <div className="cart-group-total">
+              <span>Subtotal</span>
+              <b>{naira(groupTotal)}</b>
+            </div>
+
+            <Link
+              href={`/checkout?vendor=${group.vendorId}`}
+              className="btn btn-primary btn-block btn-lg"
+            >
+              Checkout · {naira(groupTotal)}
+            </Link>
+          </section>
+        );
+      })}
+
       <p className="checkout-fineprint">
-        Your order details will be sent to Olasco on WhatsApp for confirmation.
+        Each restaurant is sent to Olasco as a separate order on WhatsApp for confirmation.
       </p>
     </div>
   );

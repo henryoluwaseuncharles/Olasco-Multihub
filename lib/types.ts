@@ -19,8 +19,6 @@ export const TYPE_ICON: Record<OrderType, string> = {
   appliance: "📺",
 };
 
-export const PAY_METHODS = ["Pay on delivery", "Card / Transfer"] as const;
-
 export function isFinal(status: string) {
   return status === "Delivered" || status === "Cancelled";
 }

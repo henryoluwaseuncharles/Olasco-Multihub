@@ -7,9 +7,11 @@ import { naira } from "@/lib/format";
 import type { MenuItem, Vendor } from "@/lib/types";
 
 export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] }) {
-  const { add, decrement, qtyOf, cart, count, subtotal } = useCart();
-  const cartIsHere = cart?.vendorId === vendor.id;
-  const cartElsewhere = cart && cart.vendorId !== vendor.id;
+  const { add, decrement, qtyOf, cart, countOf, subtotalOf } = useCart();
+  const vendorCount = countOf(vendor.id);
+  const vendorSubtotal = subtotalOf(vendor.id);
+  const cartIsHere = vendorCount > 0;
+  const otherVendors = cart?.vendors.filter((group) => group.vendorId !== vendor.id) ?? [];
 
   return (
     <>
@@ -41,10 +43,11 @@ export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] 
           </div>
         ) : null}
 
-        {cartElsewhere ? (
+        {otherVendors.length > 0 ? (
           <div className="notice">
             <Icon name="cart" size={17} />
-            Your cart has items from <b>{cart.vendorName}</b>. Adding something here will start a new cart.
+            You also have items from <b>{otherVendors.map((group) => group.vendorName).join(", ")}</b>. Each
+            restaurant is checked out separately.
           </div>
         ) : null}
 
@@ -55,7 +58,7 @@ export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] 
 
         <div className="menu-list">
           {items.map((item) => {
-            const qty = cartIsHere ? qtyOf(item.id) : 0;
+            const qty = cartIsHere ? qtyOf(vendor.id, item.id) : 0;
             return (
               <div key={item.id} className={`menu-item ${!item.isAvailable ? "is-soldout" : ""}`}>
                 <div className="menu-item-body">
@@ -70,7 +73,7 @@ export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] 
                 {item.isAvailable && vendor.isOpen ? (
                   qty > 0 ? (
                     <div className="stepper">
-                      <button type="button" onClick={() => decrement(item.id)} aria-label={`Remove one ${item.name}`}>
+                      <button type="button" onClick={() => decrement(vendor.id, item.id)} aria-label={`Remove one ${item.name}`}>
                         <Icon name="minus" size={15} />
                       </button>
                       <b>{qty}</b>
@@ -90,12 +93,12 @@ export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] 
         </div>
       </div>
 
-      {cartIsHere && count > 0 ? (
+      {cartIsHere ? (
         <div className="cart-bar">
           <Link href="/cart" className="cart-bar-inner">
-            <span className="cart-bar-count">{count}</span>
+            <span className="cart-bar-count">{vendorCount}</span>
             <span className="cart-bar-copy">
-              <b>{naira(subtotal)}</b>
+              <b>{naira(vendorSubtotal)}</b>
               <small>{vendor.name}</small>
             </span>
             <span className="cart-bar-go">
