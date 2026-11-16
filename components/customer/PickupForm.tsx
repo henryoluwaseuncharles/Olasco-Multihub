@@ -4,9 +4,9 @@ import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import { naira } from "@/lib/format";
 import { openWhatsApp } from "@/lib/whatsapp";
-import { PAY_METHODS, type Settings } from "@/lib/types";
+import { PAY_METHODS, type PublicSettings } from "@/lib/types";
 
-export function PickupForm({ settings }: { settings: Settings }) {
+export function PickupForm({ settings }: { settings: PublicSettings }) {
   const [item, setItem] = useState("");
   const [store, setStore] = useState("");
   const [pickup, setPickup] = useState("");

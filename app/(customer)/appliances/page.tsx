@@ -1,11 +1,11 @@
 import { ApplianceShop } from "@/components/customer/ApplianceShop";
 import { PageHeader } from "@/components/customer/PageHeader";
-import { getSettings, listProducts } from "@/lib/data";
+import { getPublicSettings, listProducts } from "@/lib/data";
 
 export const metadata = { title: "Appliance · Olasco Multi Hub" };
 
 export default async function AppliancesPage() {
-  const [products, settings] = await Promise.all([listProducts(), getSettings()]);
+  const [products, settings] = await Promise.all([listProducts(), getPublicSettings()]);
 
   return (
     <>

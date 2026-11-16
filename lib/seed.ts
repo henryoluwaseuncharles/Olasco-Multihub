@@ -358,7 +358,13 @@ let seedPromise: Promise<void> | null = null;
 
 /** Seeds settings + catalogue once per server instance, then demo orders if the DB is empty. */
 export function ensureSeeded(): Promise<void> {
-  if (!seedPromise) seedPromise = runSeed();
+  if (!seedPromise) {
+    seedPromise = runSeed().catch((error) => {
+      // Allow a later request to retry after a transient failure.
+      seedPromise = null;
+      throw error;
+    });
+  }
   return seedPromise;
 }
 

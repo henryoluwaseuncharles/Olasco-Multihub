@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Icon } from "@/components/Icon";
 import { PageHeader } from "@/components/customer/PageHeader";
 import { ProductOrderForm } from "@/components/customer/ProductOrderForm";
-import { getProduct, getSettings } from "@/lib/data";
+import { getProduct, getPublicSettings } from "@/lib/data";
 import { naira } from "@/lib/format";
 
 export default async function ProductPage({
@@ -14,7 +14,7 @@ export default async function ProductPage({
   const { productId } = await params;
   const product = await getProduct(productId);
   if (!product) notFound();
-  const settings = await getSettings();
+  const settings = await getPublicSettings();
 
   return (
     <>

@@ -3,13 +3,13 @@
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import { naira } from "@/lib/format";
-import { PAY_METHODS, type Settings } from "@/lib/types";
+import { PAY_METHODS, type PublicSettings } from "@/lib/types";
 import { openWhatsApp } from "@/lib/whatsapp";
 
 const KINDS = ["Document", "Package", "Message", "Large item"] as const;
 type Size = "small" | "medium" | "large";
 
-export function ParcelForm({ settings }: { settings: Settings }) {
+export function ParcelForm({ settings }: { settings: PublicSettings }) {
   const [kind, setKind] = useState<string>("Package");
   const [size, setSize] = useState<Size>("small");
   const [senderName, setSenderName] = useState("");

@@ -34,11 +34,12 @@ Configuration is done with environment variables (see `.env.example`):
 | --- | --- |
 | `OLASCO_SECRET` | Signs the admin session cookie. **Required in production** (min 16 chars). |
 | `OLASCO_SEED_DEMO` | Set to `"false"` to skip seeding demo orders on a fresh database. |
-| `FIREBASE_PROJECT_ID` / `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY` | Service-account credentials for local development. |
-| `GOOGLE_APPLICATION_CREDENTIALS` | Path to a service-account JSON (alternative to the three vars above). |
+| `FIREBASE_SERVICE_ACCOUNT` | The **entire service-account JSON** as one variable (easiest on Vercel). |
+| `FIREBASE_PROJECT_ID` / `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY` | Service-account credentials as separate variables (alternative to the JSON above). |
+| `GOOGLE_APPLICATION_CREDENTIALS` | Path to a service-account JSON (local development). |
 | `FIRESTORE_EMULATOR_HOST` | Point at the local Firestore emulator (e.g. `127.0.0.1:8080`) to develop without a real project. |
 
-Credential resolution order: explicit service-account vars → `GOOGLE_APPLICATION_CREDENTIALS` → Application Default Credentials. On App Hosting, ADC is provided automatically, so **no keys are needed in production**.
+Credential resolution order: `FIREBASE_SERVICE_ACCOUNT` JSON → the three separate variables → `GOOGLE_APPLICATION_CREDENTIALS` → Application Default Credentials. On App Hosting, ADC is provided automatically, so **no keys are needed in production**.
 
 Generate a secret with:
 
@@ -74,11 +75,11 @@ Firestore works on the **free Spark plan**. Only the hosting needs a server, so 
 
    | Key | Value |
    | --- | --- |
-   | `FIREBASE_PROJECT_ID` | `sdlogistics-4a71f` (or the `project_id` from the JSON) |
-   | `FIREBASE_CLIENT_EMAIL` | `client_email` from the JSON |
-   | `FIREBASE_PRIVATE_KEY` | `private_key` from the JSON (paste the whole value, including `-----BEGIN/END PRIVATE KEY-----`) |
+   | `FIREBASE_SERVICE_ACCOUNT` | Paste the **entire contents** of the downloaded JSON file as the value. |
    | `OLASCO_SECRET` | a random 32-byte hex string (see below) |
    | `OLASCO_SEED_DEMO` | `true` |
+
+   (You can alternatively set `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` separately.)
 
 6. **Deploy.** Every push to `main` redeploys automatically. Add your custom domain under Project → Settings → Domains (free SSL).
 

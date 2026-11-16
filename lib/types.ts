@@ -137,3 +137,6 @@ export type Settings = {
   businessAddress: string;
   adminPin: string;
 };
+
+/** Settings safe to send to the browser — everything except the admin PIN. */
+export type PublicSettings = Omit<Settings, "adminPin">;

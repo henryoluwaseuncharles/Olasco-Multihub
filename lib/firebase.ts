@@ -13,9 +13,41 @@ import { getFirestore, type Firestore } from "firebase-admin/firestore";
  * For local development set FIRESTORE_EMULATOR_HOST (e.g. localhost:8080) and the
  * SDK connects to the emulator without any credentials.
  */
+function parseServiceAccount(raw: string | undefined) {
+  if (!raw) return null;
+  try {
+    const json = JSON.parse(raw) as {
+      project_id?: string;
+      client_email?: string;
+      private_key?: string;
+    };
+    if (json.project_id && json.client_email && json.private_key) {
+      return {
+        projectId: json.project_id,
+        clientEmail: json.client_email,
+        privateKey: json.private_key.replace(/\\n/g, "\n"),
+      };
+    }
+  } catch {
+    // Not JSON — ignore and fall back to other credential sources.
+  }
+  return null;
+}
+
 function buildApp(): App {
   const existing = getApps();
   if (existing.length > 0) return existing[0];
+
+  // 1. A single JSON service-account blob (easiest to set on Vercel).
+  const fromJson = parseServiceAccount(
+    process.env.FIREBASE_SERVICE_ACCOUNT ?? process.env.FIREBASE_SERVICE_ACCOUNT_KEY,
+  );
+  if (fromJson) {
+    return initializeApp({
+      credential: cert(fromJson),
+      projectId: fromJson.projectId,
+    });
+  }
 
   const projectId =
     process.env.FIREBASE_PROJECT_ID ??
@@ -25,6 +57,7 @@ function buildApp(): App {
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
   const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");
 
+  // 2. Separate credential variables.
   if (projectId && clientEmail && privateKey) {
     return initializeApp({
       credential: cert({ projectId, clientEmail, privateKey }),
@@ -32,6 +65,8 @@ function buildApp(): App {
     });
   }
 
+  // 3. Application Default Credentials (GOOGLE_APPLICATION_CREDENTIALS, the
+  //    Firestore emulator, or the platform's metadata server).
   return initializeApp(projectId ? { projectId } : undefined);
 }
 

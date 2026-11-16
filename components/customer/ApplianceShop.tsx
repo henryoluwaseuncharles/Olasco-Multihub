@@ -5,14 +5,14 @@ import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { PickupForm } from "./PickupForm";
 import { naira } from "@/lib/format";
-import type { Product, Settings } from "@/lib/types";
+import type { Product, PublicSettings } from "@/lib/types";
 
 export function ApplianceShop({
   products,
   settings,
 }: {
   products: Product[];
-  settings: Settings;
+  settings: PublicSettings;
 }) {
   const [mode, setMode] = useState<"buy" | "pickup">("buy");
   const [category, setCategory] = useState("All");

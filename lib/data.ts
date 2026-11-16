@@ -7,6 +7,7 @@ import type {
   OrderRow,
   OrderType,
   Product,
+  PublicSettings,
   Rider,
   Settings,
   Vendor,
@@ -54,6 +55,12 @@ export async function getSettings(): Promise<Settings> {
     if (typeof value === "string" && value !== "") settings[key] = value;
   }
   return settings as unknown as Settings;
+}
+
+/** Settings for the customer app — strips the admin PIN before it reaches the browser. */
+export async function getPublicSettings(): Promise<PublicSettings> {
+  const { adminPin: _adminPin, ...publicSettings } = await getSettings();
+  return publicSettings;
 }
 
 export async function listVendors(): Promise<Vendor[]> {

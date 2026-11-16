@@ -1,11 +1,11 @@
 import { PageHeader } from "@/components/customer/PageHeader";
 import { CheckoutForm } from "@/components/customer/CheckoutForm";
-import { getSettings } from "@/lib/data";
+import { getPublicSettings } from "@/lib/data";
 
 export const metadata = { title: "Checkout · Olasco Multi Hub" };
 
 export default async function CheckoutPage() {
-  const settings = await getSettings();
+  const settings = await getPublicSettings();
 
   return (
     <>

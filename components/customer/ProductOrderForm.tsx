@@ -4,14 +4,14 @@ import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { naira } from "@/lib/format";
 import { openWhatsApp } from "@/lib/whatsapp";
-import { PAY_METHODS, type Product, type Settings } from "@/lib/types";
+import { PAY_METHODS, type Product, type PublicSettings } from "@/lib/types";
 
 export function ProductOrderForm({
   product,
   settings,
 }: {
   product: Product;
-  settings: Settings;
+  settings: PublicSettings;
 }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");

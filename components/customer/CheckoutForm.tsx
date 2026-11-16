@@ -5,10 +5,10 @@ import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import { naira } from "@/lib/format";
 import { openWhatsApp } from "@/lib/whatsapp";
-import { PAY_METHODS, type Settings } from "@/lib/types";
+import { PAY_METHODS, type PublicSettings } from "@/lib/types";
 import { useCart } from "./CartProvider";
 
-export function CheckoutForm({ settings }: { settings: Settings }) {
+export function CheckoutForm({ settings }: { settings: PublicSettings }) {
   const { cart, ready, subtotal, count, decrement, add, clear } = useCart();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");

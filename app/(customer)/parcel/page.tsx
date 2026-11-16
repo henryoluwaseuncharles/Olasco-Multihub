@@ -1,11 +1,11 @@
 import { PageHeader } from "@/components/customer/PageHeader";
 import { ParcelForm } from "@/components/customer/ParcelForm";
-import { getSettings } from "@/lib/data";
+import { getPublicSettings } from "@/lib/data";
 
 export const metadata = { title: "Pick up and delivery · Olasco Multi Hub" };
 
 export default async function ParcelPage() {
-  const settings = await getSettings();
+  const settings = await getPublicSettings();
 
   return (
     <>
