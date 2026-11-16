@@ -92,14 +92,14 @@ export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] 
 
       {cartIsHere && count > 0 ? (
         <div className="cart-bar">
-          <Link href="/checkout" className="cart-bar-inner">
+          <Link href="/cart" className="cart-bar-inner">
             <span className="cart-bar-count">{count}</span>
             <span className="cart-bar-copy">
               <b>{naira(subtotal)}</b>
-              <small>View cart - {vendor.name}</small>
+              <small>{vendor.name}</small>
             </span>
             <span className="cart-bar-go">
-              Checkout <Icon name="chevron-right" size={17} />
+              View cart <Icon name="chevron-right" size={17} />
             </span>
           </Link>
         </div>

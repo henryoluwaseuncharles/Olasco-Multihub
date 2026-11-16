@@ -1600,6 +1600,36 @@ a.vendor-card:hover {
   font-weight: 800;
 }
 
+.cart-line-remove {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  color: var(--muted);
+  transition: color 0.12s ease, background 0.12s ease;
+}
+
+.cart-line-remove:hover {
+  color: #c0392b;
+  background: rgba(192, 57, 43, 0.08);
+}
+
+.add-more-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 14px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.add-more-link:hover {
+  color: var(--brand);
+}
+
 .pay-options {
   display: flex;
   flex-direction: column;

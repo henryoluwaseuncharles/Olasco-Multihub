@@ -9,6 +9,7 @@ const tabs: { href: string; label: string; icon: IconName }[] = [
   { href: "/food", label: "Food Delivery", icon: "utensils" },
   { href: "/parcel", label: "Pick up and delivery", icon: "box" },
   { href: "/appliances", label: "Appliance", icon: "tv" },
+  { href: "/cart", label: "Cart", icon: "cart" },
 ];
 
 export function BottomNav() {
@@ -27,7 +28,7 @@ export function BottomNav() {
         >
           <span className="bottom-nav-icon">
             <Icon name={tab.icon} size={22} />
-            {tab.href === "/food" && count > 0 ? <span className="nav-dot">{count}</span> : null}
+            {tab.href === "/cart" && count > 0 ? <span className="nav-dot">{count}</span> : null}
           </span>
           {tab.label}
         </Link>
