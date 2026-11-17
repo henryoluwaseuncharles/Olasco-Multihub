@@ -662,6 +662,62 @@ textarea.input {
   margin-bottom: 22px;
 }
 
+.install-app-button {
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 196, 0, 0.6);
+  border-radius: 999px;
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.install-app-button:hover {
+  background: rgba(255, 196, 0, 0.12);
+}
+
+.install-app-error {
+  position: absolute;
+  top: 54px;
+  right: 20px;
+  max-width: 260px;
+  color: #ffd2cc;
+  font-size: 11px;
+  text-align: right;
+}
+
+.install-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 15, 12, 0.65);
+}
+
+.install-dialog {
+  width: min(100%, 360px);
+  padding: 22px;
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow: var(--shadow-lg);
+}
+
+.install-dialog h2 {
+  margin-bottom: 10px;
+  font-size: 19px;
+}
+
+.install-dialog p {
+  margin-bottom: 18px;
+  color: var(--muted);
+}
+
+.install-dialog .btn {
+  width: 100%;
+}
+
 .brand {
   font-size: 19px;
   font-weight: 900;

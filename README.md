@@ -59,6 +59,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 - Login: [http://localhost:3000/admin/login](http://localhost:3000/admin/login)
 - **Default PIN:** `1234` (can be changed in Pricing & Settings).
 - Manage orders, vendors/menus, products, riders, customers, payments, and settings. Demo orders/data are seeded on first run.
+- Customers can install Olasco from the home-page **Download app** button when the site is served over HTTPS. On iPhone/iPad, use Safari's Share menu and choose **Add to Home Screen**.
 
 ## Deploy to Vercel + Firestore (free)
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/Icon";
 import { VendorCard } from "@/components/customer/VendorCard";
+import { InstallAppButton } from "@/components/customer/InstallAppButton";
 import { getPublicSettings, listVendors } from "@/lib/data";
 import { greeting } from "@/lib/format";
 
@@ -44,6 +45,7 @@ export default async function HomePage() {
           <div className="brand">
             OLASCO <span>MULTI HUB</span>
           </div>
+          <InstallAppButton />
         </div>
         <div className="hero-tag">More Than Just a Delivery Service!</div>
         <h1 className="hero-title">{greeting()}.</h1>

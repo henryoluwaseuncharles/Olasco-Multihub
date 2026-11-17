@@ -24,7 +24,7 @@ export function VendorCard({ vendor }: { vendor: Vendor }) {
         </span>
       </span>
       <span className={`pill ${vendor.isOpen ? "pill-open" : "pill-closed"}`}>
-        {vendor.isOpen ? "Open" : "Closed"}
+        {vendor.isOpen ? "Open" : "Unavailable"}
       </span>
       {vendor.isOpen ? <Icon name="chevron-right" size={18} className="chev" /> : null}
     </>

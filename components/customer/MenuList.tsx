@@ -30,7 +30,7 @@ export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] 
             <span className="dot" /> {vendor.eta} min
           </p>
           <span className={`pill ${vendor.isOpen ? "pill-open" : "pill-closed"}`}>
-            {vendor.isOpen ? "Open now" : "Closed"}
+            {vendor.isOpen ? "Open now" : "Unavailable"}
           </span>
         </div>
       </div>
@@ -39,7 +39,7 @@ export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] 
         {!vendor.isOpen ? (
           <div className="notice notice-warn">
             <Icon name="clock" size={17} />
-            This restaurant is closed right now. You can browse, but ordering is unavailable.
+            This restaurant is unavailable right now. You can browse the menu, but you cannot order.
           </div>
         ) : null}
 

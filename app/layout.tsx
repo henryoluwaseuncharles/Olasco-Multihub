@@ -7,6 +7,9 @@ export const metadata: Metadata = {
   description:
     "Order food, send parcels and buy or collect home appliances in Ogbomoso. Fast, safe and reliable delivery by Olasco riders.",
   applicationName: "Olasco Multi Hub",
+  icons: {
+    apple: [{ url: "/icon-192", sizes: "192x192", type: "image/png" }],
+  },
 };
 
 // Every page reads live Firestore data, so render on demand instead of at build time.

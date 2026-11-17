@@ -136,7 +136,7 @@ function toOrderRow(
     customerPhone: String(data.customerPhone ?? ""),
     customerAddress: (data.customerAddress as string | null) ?? null,
     vendorId: (data.vendorId as string | null) ?? null,
-    vendorName: vendor?.name ?? null,
+    vendorName: vendor?.name ?? (typeof data.vendorName === "string" ? data.vendorName : null),
     riderId: (data.riderId as string | null) ?? null,
     riderName: rider?.name ?? null,
     riderPhone: rider?.phone ?? null,
