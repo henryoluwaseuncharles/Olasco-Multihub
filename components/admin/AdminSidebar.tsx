@@ -10,10 +10,8 @@ const items: { href: string; label: string; icon: IconName }[] = [
   { href: "/admin/orders", label: "Orders", icon: "receipt" },
   { href: "/admin/vendors", label: "Vendors & Menus", icon: "utensils" },
   { href: "/admin/products", label: "Appliance Catalog", icon: "tv" },
-  { href: "/admin/riders", label: "Riders", icon: "truck" },
   { href: "/admin/customers", label: "Customers", icon: "users" },
-  { href: "/admin/payments", label: "Payments", icon: "wallet" },
-  { href: "/admin/settings", label: "Pricing & Settings", icon: "settings" },
+  { href: "/admin/settings", label: "Settings", icon: "settings" },
 ];
 
 export function AdminSidebar() {

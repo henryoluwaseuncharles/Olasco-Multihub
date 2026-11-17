@@ -1,7 +1,7 @@
 import { SettingsForm } from "@/components/admin/SettingsForm";
 import { getSettings } from "@/lib/data";
 
-export const metadata = { title: "Pricing & Settings · Olasco Admin" };
+export const metadata = { title: "Settings · Olasco Admin" };
 
 export default async function AdminSettingsPage() {
   const settings = await getSettings();
@@ -10,8 +10,8 @@ export default async function AdminSettingsPage() {
     <div className="admin-page">
       <header className="admin-page-head">
         <div>
-          <h1>Pricing &amp; Settings</h1>
-          <p>Changes apply to the customer app immediately — no developer needed.</p>
+          <h1>Settings</h1>
+          <p>Update business contact details and the admin PIN.</p>
         </div>
       </header>
 

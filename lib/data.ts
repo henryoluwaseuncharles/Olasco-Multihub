@@ -14,30 +14,12 @@ import type {
 } from "./types";
 
 export const DEFAULT_SETTINGS: Settings = {
-  baseFee: 500,
-  serviceFeePct: 5,
-  parcelSmall: 700,
-  parcelMedium: 1200,
-  parcelLarge: 2500,
-  applianceDelivery: 3000,
-  pickupHandling: 1500,
   whatsapp: "08071472771",
-  phone: "08063147100",
   businessAddress: "Ogbomoso, Oyo State",
   adminPin: "1234",
 };
 
-const NUMERIC_KEYS = [
-  "baseFee",
-  "serviceFeePct",
-  "parcelSmall",
-  "parcelMedium",
-  "parcelLarge",
-  "applianceDelivery",
-  "pickupHandling",
-] as const;
-
-const TEXT_KEYS = ["whatsapp", "phone", "businessAddress", "adminPin"] as const;
+const TEXT_KEYS = ["whatsapp", "businessAddress", "adminPin"] as const;
 
 type Doc = Record<string, unknown>;
 
@@ -45,16 +27,12 @@ export async function getSettings(): Promise<Settings> {
   await ensureSeeded();
   const snap = await getFirestoreDb().collection(COLLECTIONS.settings).doc(SETTINGS_DOC).get();
   const stored = (snap.data() ?? {}) as Doc;
-  const settings = { ...DEFAULT_SETTINGS } as Record<string, number | string>;
-  for (const key of NUMERIC_KEYS) {
-    const value = stored[key];
-    if (value !== undefined && value !== null && value !== "") settings[key] = Number(value);
-  }
+  const settings = { ...DEFAULT_SETTINGS } as Record<string, string>;
   for (const key of TEXT_KEYS) {
     const value = stored[key];
     if (typeof value === "string" && value !== "") settings[key] = value;
   }
-  return settings as unknown as Settings;
+  return settings as Settings;
 }
 
 /** Settings for the customer app — strips the admin PIN before it reaches the browser. */
@@ -93,7 +71,14 @@ export async function listProducts(): Promise<Product[]> {
   await ensureSeeded();
   const snap = await getFirestoreDb().collection(COLLECTIONS.products).get();
   return snap.docs
-    .map((doc) => ({ id: doc.id, ...(doc.data() as Doc) }) as unknown as Product)
+    .map((doc) => {
+      const data = doc.data() as Doc;
+      return {
+        id: doc.id,
+        ...data,
+        image: typeof data.image === "string" ? data.image : null,
+      } as unknown as Product;
+    })
     .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
 }
 
@@ -101,7 +86,12 @@ export async function getProduct(id: string): Promise<Product | undefined> {
   await ensureSeeded();
   const snap = await getFirestoreDb().collection(COLLECTIONS.products).doc(id).get();
   if (!snap.exists) return undefined;
-  return { id: snap.id, ...(snap.data() as Doc) } as unknown as Product;
+  const data = snap.data() as Doc;
+  return {
+    id: snap.id,
+    ...data,
+    image: typeof data.image === "string" ? data.image : null,
+  } as unknown as Product;
 }
 
 export async function listRiders(): Promise<Rider[]> {
@@ -144,10 +134,7 @@ function toOrderRow(
     payMethod: String(data.payMethod ?? ""),
     isPaid: Number(data.isPaid ?? 0),
     subtotal: Number(data.subtotal ?? 0),
-    fee: Number(data.fee ?? 0),
     total: Number(data.total ?? 0),
-    deliveryFee: Number(data.deliveryFee ?? 0),
-    serviceFee: Number(data.serviceFee ?? 0),
     pickupAddress: (data.pickupAddress as string | null) ?? null,
     dropoffAddress: (data.dropoffAddress as string | null) ?? null,
     senderPhone: (data.senderPhone as string | null) ?? null,
@@ -189,7 +176,7 @@ async function loadOrders(filters: { type?: string; status?: string; q?: string 
     );
   }
 
-  rows.sort((a, b) => statusWeight(a.status) - statusWeight(b.status) || b.createdAt - a.createdAt);
+  rows.sort((a, b) => b.createdAt - a.createdAt || statusWeight(a.status) - statusWeight(b.status));
   return rows;
 }
 

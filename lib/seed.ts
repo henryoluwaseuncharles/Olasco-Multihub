@@ -1,16 +1,8 @@
-import type { Firestore, WriteBatch } from "firebase-admin/firestore";
+import { FieldValue, type Firestore, type WriteBatch } from "firebase-admin/firestore";
 import { COLLECTIONS, getFirestoreDb, newId, SETTINGS_DOC } from "./firebase";
 
 const DEFAULT_SETTINGS = {
-  baseFee: 500,
-  serviceFeePct: 5,
-  parcelSmall: 700,
-  parcelMedium: 1200,
-  parcelLarge: 2500,
-  applianceDelivery: 3000,
-  pickupHandling: 1500,
   whatsapp: "08071472771",
-  phone: "08063147100",
   businessAddress: "Ogbomoso, Oyo State",
   adminPin: "1234",
   foodVendorCatalogVersion: 4,
@@ -277,9 +269,6 @@ type SeedOrder = {
   pay: string;
   paid: boolean;
   subtotal: number;
-  fee: number;
-  delivery?: number;
-  service?: number;
   pickup?: string;
   dropoff?: string;
   senderPhone?: string;
@@ -573,9 +562,6 @@ async function seedOrders(
       pay: "Card / Transfer",
       paid: true,
       subtotal: 1300,
-      delivery: 500,
-      service: 65,
-      fee: 565,
       items: [
         { name: "Jollof rice", qty: 1, price: 500, menuId: menuIdByName.get("v_alata_milk_honey:Jollof rice") },
         { name: "Amala", qty: 2, price: 400, menuId: menuIdByName.get("v_alata_milk_honey:Amala") },
@@ -595,7 +581,6 @@ async function seedOrders(
       pay: "Pay on delivery",
       paid: false,
       subtotal: 1200,
-      fee: 0,
       items: [{ name: "Package (medium) — Documents for a client", qty: 1, price: 1200 }],
       history: ["New", "Rider assigned", "Picked up", "In transit"],
       createdAt: now - 3 * 60 * 60 * 1000,
@@ -616,9 +601,6 @@ async function seedOrders(
       pay: "Pay on delivery",
       paid: false,
       subtotal: 215000,
-      delivery: 3000,
-      service: 0,
-      fee: 3000,
       items: [
         { name: "43\" Smart TV", qty: 1, price: 215000, productId: productIdByName.get("43\" Smart TV") },
       ],
@@ -636,9 +618,6 @@ async function seedOrders(
       pay: "Pay on delivery",
       paid: false,
       subtotal: 1200,
-      delivery: 500,
-      service: 60,
-      fee: 560,
       items: [
         { name: "Jollof rice", qty: 1, price: 600, menuId: menuIdByName.get("v_wa_wewo:Jollof rice") },
         { name: "Fried rice", qty: 1, price: 600, menuId: menuIdByName.get("v_wa_wewo:Fried rice") },
@@ -652,7 +631,7 @@ async function seedOrders(
   const batch = db.batch();
   for (const order of orders) {
     const orderId = newId("o");
-    const total = order.subtotal + order.fee;
+    const total = order.subtotal;
     const step = Math.max(
       4 * 60 * 1000,
       Math.floor((Date.now() - order.createdAt) / (order.history.length + 1)),
@@ -670,10 +649,7 @@ async function seedOrders(
       payMethod: order.pay,
       isPaid: order.paid ? 1 : 0,
       subtotal: order.subtotal,
-      fee: order.fee,
       total,
-      deliveryFee: order.delivery ?? order.fee,
-      serviceFee: order.service ?? 0,
       pickupAddress: order.pickup ?? null,
       dropoffAddress: order.dropoff ?? null,
       senderPhone: order.senderPhone ?? null,
@@ -716,6 +692,23 @@ async function runSeed() {
   if (!settingsSnap.exists) {
     refs = await seedCatalogue(db);
   } else {
+    const obsoleteSettings = [
+      "baseFee",
+      "serviceFeePct",
+      "parcelSmall",
+      "parcelMedium",
+      "parcelLarge",
+      "applianceDelivery",
+      "pickupHandling",
+      "phone",
+    ];
+    const fieldsToRemove = obsoleteSettings.filter((key) => settingsSnap.get(key) !== undefined);
+    if (fieldsToRemove.length) {
+      await settingsRef.update(
+        Object.fromEntries(fieldsToRemove.map((key) => [key, FieldValue.delete()])),
+      );
+    }
+
     const catalogVersion = Number(settingsSnap.get("foodVendorCatalogVersion") ?? 0);
     if (catalogVersion < 2) await syncFoodVendorCatalog(db, settingsSnap.data() ?? {});
     if (catalogVersion < 4) await addAdditionalFoodVendors(db);

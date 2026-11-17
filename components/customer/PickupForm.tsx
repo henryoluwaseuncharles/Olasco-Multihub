@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
-import { naira } from "@/lib/format";
 import { openWhatsApp } from "@/lib/whatsapp";
 import type { PublicSettings } from "@/lib/types";
 
@@ -36,7 +35,7 @@ export function PickupForm({ settings }: { settings: PublicSettings }) {
       `Address: ${address}`,
       note ? `Note: ${note}` : null,
       "",
-      `*Handling & delivery:* ${naira(settings.pickupHandling)}`,
+      "*Please confirm the pick-up and delivery price on WhatsApp.*",
     ]
       .filter(Boolean)
       .join("\n");
@@ -90,20 +89,13 @@ export function PickupForm({ settings }: { settings: PublicSettings }) {
         </div>
       </section>
 
-      <section className="summary">
-        <div><span>Handling & delivery</span><span>{naira(settings.pickupHandling)}</span></div>
-        <div className="summary-total"><span>Total</span><span>{naira(settings.pickupHandling)}</span></div>
-      </section>
-
       {error ? (
         <div className="error-banner" role="alert">
           <Icon name="alert" size={16} /> {error}
         </div>
       ) : null}
 
-      <button className="btn btn-primary btn-block btn-lg" type="submit">
-        Send request on WhatsApp · {naira(settings.pickupHandling)}
-      </button>
+      <button className="btn btn-primary btn-block btn-lg" type="submit">Send request on WhatsApp</button>
     </form>
   );
 }

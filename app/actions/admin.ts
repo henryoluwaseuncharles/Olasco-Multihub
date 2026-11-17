@@ -1,11 +1,13 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
+import { getStorage } from "firebase-admin/storage";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
-import { COLLECTIONS, getFirestoreDb, newId, SETTINGS_DOC } from "@/lib/firebase";
+import { COLLECTIONS, firebaseApp, getFirestoreDb, newId, SETTINGS_DOC } from "@/lib/firebase";
 import { resetDemoData } from "@/lib/seed";
-import { isFinal, nextStatus, type OrderType } from "@/lib/types";
+import { isFinal, nextStatus, type OrderType, type Settings } from "@/lib/types";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -19,6 +21,46 @@ function refresh() {
 
 const fail = (error: string): Result => ({ ok: false, error });
 const ok = (): Result => ({ ok: true });
+
+export async function uploadAdminImage(formData: FormData) {
+  await requireAdmin();
+  const file = formData.get("image");
+  if (!(file instanceof File) || file.size === 0) return { ok: false as const, error: "Choose an image to upload." };
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    return { ok: false as const, error: "Choose a JPG, PNG, or WebP image." };
+  }
+  if (file.size > 4 * 1024 * 1024) return { ok: false as const, error: "Images must be 4 MB or smaller." };
+
+  const bucketName = process.env.FIREBASE_STORAGE_BUCKET;
+  if (!bucketName) {
+    return {
+      ok: false as const,
+      error: "Image storage is not configured. Set FIREBASE_STORAGE_BUCKET to your Firebase Storage bucket.",
+    };
+  }
+
+  const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
+  const objectName = `admin-images/${randomUUID()}.${extension}`;
+  const token = randomUUID();
+  const bucket = getStorage(firebaseApp()).bucket(bucketName);
+  try {
+    await bucket.file(objectName).save(Buffer.from(await file.arrayBuffer()), {
+      metadata: {
+        contentType: file.type,
+        cacheControl: "public, max-age=31536000, immutable",
+        metadata: { firebaseStorageDownloadTokens: token },
+      },
+    });
+  } catch (error) {
+    console.error("Admin image upload failed", error);
+    return { ok: false as const, error: "Image upload failed. Check Firebase Storage access and try again." };
+  }
+
+  return {
+    ok: true as const,
+    url: `https://firebasestorage.googleapis.com/v0/b/${encodeURIComponent(bucket.name)}/o/${encodeURIComponent(objectName)}?alt=media&token=${token}`,
+  };
+}
 
 type OrderDoc = {
   type: OrderType;
@@ -166,6 +208,7 @@ export async function saveProduct(input: {
   price: number;
   stock: number;
   emoji: string;
+  image: string | null;
   description: string;
 }): Promise<Result> {
   await requireAdmin();
@@ -187,6 +230,7 @@ export async function saveProduct(input: {
       price,
       stock,
       emoji,
+      image: input.image,
       description: description || null,
     });
   } else {
@@ -198,6 +242,7 @@ export async function saveProduct(input: {
       price,
       stock,
       emoji,
+      image: input.image,
       description: description || null,
       sort,
     });
@@ -376,34 +421,24 @@ export async function assignRider(orderNo: string, riderId: string): Promise<Res
 
 /* ------------------------------ settings ------------------------------ */
 
-export async function saveSettings(input: Record<string, string | number>): Promise<Result> {
+export async function saveSettings(
+  input: Pick<Settings, "whatsapp" | "businessAddress" | "adminPin">,
+): Promise<Result> {
   await requireAdmin();
   const pin = text(input.adminPin ?? "");
-  if (pin && pin.length < 4) return fail("Admin PIN must be at least 4 characters.");
-
-  const numericKeys = [
-    "baseFee",
-    "serviceFeePct",
-    "parcelSmall",
-    "parcelMedium",
-    "parcelLarge",
-    "applianceDelivery",
-    "pickupHandling",
-  ];
-  const textKeys = ["whatsapp", "phone", "businessAddress", "adminPin"];
-
-  const update: Record<string, string | number> = {};
-  for (const [key, value] of Object.entries(input)) {
-    if (!numericKeys.includes(key) && !textKeys.includes(key)) continue;
-    update[key] = numericKeys.includes(key)
-      ? Math.max(0, Number(value) || 0)
-      : text(value);
-  }
+  if (pin.length < 4) return fail("Admin PIN must be at least 4 characters.");
 
   await getFirestoreDb()
     .collection(COLLECTIONS.settings)
     .doc(SETTINGS_DOC)
-    .set(update, { merge: true });
+    .set(
+      {
+        whatsapp: text(input.whatsapp),
+        businessAddress: text(input.businessAddress),
+        adminPin: pin,
+      },
+      { merge: true },
+    );
 
   refresh();
   return ok();

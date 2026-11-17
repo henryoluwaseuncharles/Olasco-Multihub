@@ -53,10 +53,7 @@ export type OrderRow = {
   payMethod: string;
   isPaid: number;
   subtotal: number;
-  fee: number;
   total: number;
-  deliveryFee: number;
-  serviceFee: number;
   pickupAddress: string | null;
   dropoffAddress: string | null;
   senderPhone: string | null;
@@ -109,6 +106,7 @@ export type Product = {
   price: number;
   stock: number;
   emoji: string;
+  image: string | null;
   description: string | null;
   sort: number;
 };
@@ -123,15 +121,7 @@ export type Rider = {
 };
 
 export type Settings = {
-  baseFee: number;
-  serviceFeePct: number;
-  parcelSmall: number;
-  parcelMedium: number;
-  parcelLarge: number;
-  applianceDelivery: number;
-  pickupHandling: number;
   whatsapp: string;
-  phone: string;
   businessAddress: string;
   adminPin: string;
 };

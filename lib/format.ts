@@ -1,5 +1,3 @@
-import type { Settings } from "./types";
-
 export const naira = (value: number | null | undefined) =>
   "₦" + Number(value || 0).toLocaleString("en-NG");
 
@@ -9,6 +7,7 @@ export const shortDate = (timestamp: number) =>
     month: "short",
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: "Africa/Lagos",
   });
 
 export const dayLabel = (timestamp: number) =>
@@ -16,10 +15,26 @@ export const dayLabel = (timestamp: number) =>
     day: "numeric",
     month: "short",
     year: "numeric",
+    timeZone: "Africa/Lagos",
   });
 
+export const orderDayKey = (timestamp: number) => {
+  const parts = new Intl.DateTimeFormat("en", {
+    timeZone: "Africa/Lagos",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date(timestamp));
+  const part = (type: string) => parts.find((value) => value.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+};
+
 export const clockLabel = (timestamp: number) =>
-  new Date(timestamp).toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit" });
+  new Date(timestamp).toLocaleTimeString("en-NG", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Africa/Lagos",
+  });
 
 export function timeAgo(timestamp: number) {
   const seconds = Math.max(1, Math.round((Date.now() - timestamp) / 1000));
@@ -53,6 +68,3 @@ export function whatsappLink(phone: string) {
   const international = digits.startsWith("0") ? `234${digits.slice(1)}` : digits;
   return `https://wa.me/${international}`;
 }
-
-export const feeLabel = (settings: Settings, size: "small" | "medium" | "large") =>
-  ({ small: settings.parcelSmall, medium: settings.parcelMedium, large: settings.parcelLarge })[size];

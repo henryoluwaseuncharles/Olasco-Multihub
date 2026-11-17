@@ -9,6 +9,7 @@ import {
   saveProduct,
   saveRider,
   saveVendor,
+  uploadAdminImage,
 } from "@/app/actions/admin";
 import type { MenuItem, Product, Rider, Vendor } from "@/lib/types";
 
@@ -32,13 +33,28 @@ export function VendorFormButton({ vendor }: { vendor?: Vendor }) {
     const data = new FormData(event.currentTarget);
     setError("");
     startTransition(async () => {
+      let image = vendor?.image ?? null;
+      const imageFile = data.get("imageFile");
+      if (imageFile instanceof File && imageFile.size > 0) {
+        const uploadData = new FormData();
+        uploadData.set("image", imageFile);
+        const upload = await uploadAdminImage(uploadData);
+        if (!upload.ok) {
+          setError(upload.error);
+          return;
+        }
+        image = upload.url;
+      } else if (data.get("removeImage") === "on") {
+        image = null;
+      }
+
       const result = await saveVendor({
         id: vendor?.id,
         name: String(data.get("name") ?? ""),
         cuisine: String(data.get("cuisine") ?? ""),
         eta: String(data.get("eta") ?? ""),
         emoji: String(data.get("emoji") ?? ""),
-        image: String(data.get("image") ?? ""),
+        image: image ?? "",
       });
       if (!result.ok) {
         setError(result.error);
@@ -84,8 +100,17 @@ export function VendorFormButton({ vendor }: { vendor?: Vendor }) {
             <input id="v-emoji" name="emoji" className="input" defaultValue={vendor?.emoji ?? "🍽️"} maxLength={4} />
           </div>
           <div className="field">
-            <label htmlFor="v-image">Restaurant image URL</label>
-            <input id="v-image" name="image" className="input" defaultValue={vendor?.image ?? ""} placeholder="https://..." />
+            <label htmlFor="v-image">Restaurant image</label>
+            <input id="v-image" name="imageFile" className="input" type="file" accept="image/jpeg,image/png,image/webp" />
+            {vendor?.image ? (
+              <>
+                <img src={vendor.image} alt={`${vendor.name} current`} className="admin-image-preview" />
+                <label className="checkbox-label">
+                  <input type="checkbox" name="removeImage" /> Remove current image
+                </label>
+              </>
+            ) : null}
+            <span className="hint">JPG, PNG, or WebP; maximum 4 MB.</span>
           </div>
           <FormError message={error} />
           <div className="modal-actions">
@@ -177,6 +202,21 @@ export function ProductFormButton({ product }: { product?: Product }) {
     const data = new FormData(event.currentTarget);
     setError("");
     startTransition(async () => {
+      let image = product?.image ?? null;
+      const imageFile = data.get("imageFile");
+      if (imageFile instanceof File && imageFile.size > 0) {
+        const uploadData = new FormData();
+        uploadData.set("image", imageFile);
+        const upload = await uploadAdminImage(uploadData);
+        if (!upload.ok) {
+          setError(upload.error);
+          return;
+        }
+        image = upload.url;
+      } else if (data.get("removeImage") === "on") {
+        image = null;
+      }
+
       const result = await saveProduct({
         id: product?.id,
         name: String(data.get("name") ?? ""),
@@ -184,6 +224,7 @@ export function ProductFormButton({ product }: { product?: Product }) {
         price: Number(data.get("price") ?? 0),
         stock: Number(data.get("stock") ?? 0),
         emoji: String(data.get("emoji") ?? "📦"),
+        image,
         description: String(data.get("description") ?? ""),
       });
       if (!result.ok) {
@@ -228,6 +269,19 @@ export function ProductFormButton({ product }: { product?: Product }) {
               <label htmlFor="p-emoji">Icon (emoji)</label>
               <input id="p-emoji" name="emoji" className="input" defaultValue={product?.emoji ?? "📦"} maxLength={4} />
             </div>
+          </div>
+          <div className="field">
+            <label htmlFor="p-image">Appliance image</label>
+            <input id="p-image" name="imageFile" className="input" type="file" accept="image/jpeg,image/png,image/webp" />
+            {product?.image ? (
+              <>
+                <img src={product.image} alt={`${product.name} current`} className="admin-image-preview" />
+                <label className="checkbox-label">
+                  <input type="checkbox" name="removeImage" /> Remove current image
+                </label>
+              </>
+            ) : null}
+            <span className="hint">JPG, PNG, or WebP; maximum 4 MB.</span>
           </div>
           <div className="field-row">
             <div className="field">

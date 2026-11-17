@@ -13,6 +13,11 @@ runConfig:
 # Firestore access uses Application Default Credentials automatically on
 # App Hosting, so no Firebase service-account keys are needed here.
 env:
+  # Set this to the bucket name created in Firebase Storage before deploying
+  # admin image uploads, for example: project-id.firebasestorage.app
+  # - variable: FIREBASE_STORAGE_BUCKET
+  #   value: YOUR_STORAGE_BUCKET
+
   # Signs the admin session cookie. Create it with:
   #   firebase apphosting:secrets:set OLASCO_SECRET
   - variable: OLASCO_SECRET

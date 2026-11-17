@@ -155,15 +155,7 @@ export default async function AdminOrderDetailPage({
                 <span>{naira(order.subtotal)}</span>
               </div>
               <div>
-                <span>Delivery fee</span>
-                <span>{naira(order.deliveryFee)}</span>
-              </div>
-              <div>
-                <span>Service fee</span>
-                <span>{naira(order.serviceFee)}</span>
-              </div>
-              <div className="detail-total-line">
-                <span>Total</span>
+                <span>Recorded total</span>
                 <span>{naira(order.total)}</span>
               </div>
             </div>

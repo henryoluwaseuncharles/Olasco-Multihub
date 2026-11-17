@@ -55,7 +55,7 @@ export function AdminLoginForm() {
 
       {process.env.NODE_ENV !== "production" ? (
         <p className="admin-pin-hint">
-          Demo PIN: <b>1234</b> — change it in Pricing &amp; Settings.
+          Demo PIN: <b>1234</b> — change it in Settings.
         </p>
       ) : null}
     </form>

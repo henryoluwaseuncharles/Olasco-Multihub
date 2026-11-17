@@ -62,7 +62,13 @@ export function ApplianceShop({
             <div className="product-grid">
               {filtered.map((product) => (
                 <Link href={`/appliances/${product.id}`} key={product.id} className="product-card">
-                  <span className="product-emoji">{product.emoji}</span>
+                  <span className="product-emoji">
+                    {product.image ? (
+                      <img src={product.image} alt={product.name} />
+                    ) : (
+                      product.emoji
+                    )}
+                  </span>
                   <span className="product-category">{product.category}</span>
                   <b>{product.name}</b>
                   <span className={`product-stock ${product.stock < 1 ? "is-out" : product.stock <= 2 ? "is-low" : ""}`}>
@@ -84,7 +90,7 @@ export function ApplianceShop({
             <div className="delivery-note">
               <Icon name="truck" size={18} />
               <p>
-                Every appliance comes with delivery and setup for <b>{naira(settings.applianceDelivery)}</b>. Pay on delivery is available.
+                Delivery arrangements will be confirmed with you on WhatsApp.
               </p>
             </div>
           </>

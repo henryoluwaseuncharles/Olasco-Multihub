@@ -60,7 +60,13 @@ export default async function AdminProductsPage() {
                 <tr key={product.id}>
                   <td>
                     <div className="vendor-cell">
-                      <span className="vendor-cell-emoji">{product.emoji}</span>
+                      <span className="vendor-cell-emoji">
+                        {product.image ? (
+                          <img src={product.image} alt="" className="admin-catalog-image" />
+                        ) : (
+                          product.emoji
+                        )}
+                      </span>
                       <div>
                         <b>{product.name}</b>
                         <span className="cell-sub">{product.description ?? ""}</span>

@@ -17,7 +17,7 @@ export default async function AdminLoginPage() {
         <p className="admin-login-tag">Multi Hub office · Ogbomoso</p>
         <h1>Staff sign in</h1>
         <p className="admin-login-copy">
-          Manage orders, riders, menus, the appliance catalogue and pricing from one place.
+          Manage orders, vendors, menus, the appliance catalogue and settings from one place.
         </p>
         <AdminLoginForm />
         <Link href="/" className="admin-login-back">

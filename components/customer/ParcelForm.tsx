@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
-import { naira } from "@/lib/format";
 import type { PublicSettings } from "@/lib/types";
 import { openWhatsApp } from "@/lib/whatsapp";
 
@@ -21,13 +20,6 @@ export function ParcelForm({ settings }: { settings: PublicSettings }) {
   const [description, setDescription] = useState("");
   const [error, setError] = useState("");
 
-  const prices: Record<Size, number> = {
-    small: settings.parcelSmall,
-    medium: settings.parcelMedium,
-    large: settings.parcelLarge,
-  };
-  const price = prices[size];
-
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
@@ -40,6 +32,7 @@ export function ParcelForm({ settings }: { settings: PublicSettings }) {
       "",
       `*Item:* ${kind} (${size})`,
       description ? `*Description:* ${description}` : null,
+      "*Please confirm the delivery price on WhatsApp.*",
       "",
       "*Pick-up*",
       `Address: ${pickup}`,
@@ -50,8 +43,6 @@ export function ParcelForm({ settings }: { settings: PublicSettings }) {
       `Address: ${dropoff}`,
       `Receiver: ${receiverName}`,
       receiverPhone ? `Phone: ${receiverPhone}` : null,
-      "",
-      `*Total:* ${naira(price)}`,
     ]
       .filter(Boolean)
       .join("\n");
@@ -89,8 +80,8 @@ export function ParcelForm({ settings }: { settings: PublicSettings }) {
           {(["small", "medium", "large"] as Size[]).map((item) => (
             <button key={item} type="button" className={`size-card ${size === item ? "is-on" : ""}`} onClick={() => setSize(item)}>
               <b>{item[0].toUpperCase() + item.slice(1)}</b>
-              <span>{naira(prices[item])}</span>
-              <small>{item === "small" ? "Envelope, keys, food" : item === "medium" ? "Shoebox, bag" : "Appliance, bulk"}</small>
+              <span>{item === "small" ? "Envelope, keys, food" : item === "medium" ? "Shoebox, bag" : "Appliance, bulk"}</span>
+              <small>Price confirmed on WhatsApp</small>
             </button>
           ))}
         </div>
@@ -140,28 +131,15 @@ export function ParcelForm({ settings }: { settings: PublicSettings }) {
         </div>
       </section>
 
-      <section className="summary">
-        <div>
-          <span>{size[0].toUpperCase() + size.slice(1)} {kind.toLowerCase()} delivery</span>
-          <span>{naira(price)}</span>
-        </div>
-        <div className="summary-total">
-          <span>Total</span>
-          <span>{naira(price)}</span>
-        </div>
-      </section>
-
       {error ? (
         <div className="error-banner" role="alert">
           <Icon name="alert" size={16} /> {error}
         </div>
       ) : null}
 
-      <button className="btn btn-primary btn-block btn-lg" type="submit">
-        Send request on WhatsApp · {naira(price)}
-      </button>
+      <button className="btn btn-primary btn-block btn-lg" type="submit">Send request on WhatsApp</button>
       <p className="checkout-fineprint">
-        Your request will be sent to Olasco on WhatsApp for confirmation.
+        Olasco will confirm the delivery price with you on WhatsApp.
       </p>
     </form>
   );

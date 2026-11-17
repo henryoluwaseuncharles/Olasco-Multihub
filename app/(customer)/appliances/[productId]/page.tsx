@@ -21,7 +21,13 @@ export default async function ProductPage({
       <PageHeader title="Appliance" backHref="/appliances" />
       <div className="page-pad">
         <div className="product-hero">
-          <span className="product-hero-emoji">{product.emoji}</span>
+          <span className="product-hero-emoji">
+            {product.image ? (
+              <img src={product.image} alt={product.name} />
+            ) : (
+              product.emoji
+            )}
+          </span>
           <span className="product-category">{product.category}</span>
         </div>
 
@@ -40,8 +46,8 @@ export default async function ProductPage({
         <div className="fact-row">
           <div className="fact">
             <Icon name="truck" size={18} />
-            <b>Delivery & setup</b>
-            <span>{naira(settings.applianceDelivery)}</span>
+            <b>Delivery details</b>
+            <span>Confirmed on WhatsApp</span>
           </div>
           <div className="fact">
             <Icon name="shield" size={18} />

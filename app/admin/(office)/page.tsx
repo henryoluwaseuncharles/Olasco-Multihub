@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Icon, type IconName } from "@/components/Icon";
 import { OrdersTable } from "@/components/admin/OrdersTable";
 import { listOrders, listRiders } from "@/lib/data";
-import { naira, timeAgo } from "@/lib/format";
+import { naira, orderDayKey, timeAgo } from "@/lib/format";
 import { isFinal, TYPE_LABEL, type OrderType } from "@/lib/types";
 
 export const metadata = { title: "Dashboard · Olasco Admin" };
@@ -16,9 +16,9 @@ export default async function AdminDashboardPage() {
     counts[order.type] = (counts[order.type] ?? 0) + 1;
   }
 
-  const today = new Date().toDateString();
+  const today = orderDayKey(Date.now());
   const todayCount = orders.filter(
-    (order) => new Date(order.createdAt).toDateString() === today,
+    (order) => orderDayKey(order.createdAt) === today,
   ).length;
   const active = orders.filter((order) => !isFinal(order.status)).length;
   const awaiting = orders.filter((order) => order.status === "New");

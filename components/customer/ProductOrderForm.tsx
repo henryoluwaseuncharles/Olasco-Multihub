@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import { naira } from "@/lib/format";
 import { openWhatsApp } from "@/lib/whatsapp";
@@ -19,8 +19,6 @@ export function ProductOrderForm({
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
 
-  const total = useMemo(() => product.price + settings.applianceDelivery, [product.price, settings.applianceDelivery]);
-
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
@@ -34,8 +32,8 @@ export function ProductOrderForm({
       `*Product:* ${product.name}`,
       `Category: ${product.category}`,
       `Item price: ${naira(product.price)}`,
-      `Delivery & setup: ${naira(settings.applianceDelivery)}`,
-      `*Total: ${naira(total)}*`,
+      `*Total: ${naira(product.price)}*`,
+      "Delivery arrangements will be confirmed on WhatsApp.",
       "",
       "*Customer details*",
       `Name: ${name}`,
@@ -73,9 +71,7 @@ export function ProductOrderForm({
       </section>
 
       <section className="summary">
-        <div><span>Item</span><span>{naira(product.price)}</span></div>
-        <div><span>Delivery & setup</span><span>{naira(settings.applianceDelivery)}</span></div>
-        <div className="summary-total"><span>Total</span><span>{naira(total)}</span></div>
+        <div className="summary-total"><span>Total</span><span>{naira(product.price)}</span></div>
       </section>
 
       {error ? (
@@ -90,7 +86,7 @@ export function ProductOrderForm({
         </div>
       ) : (
         <button className="btn btn-primary btn-block btn-lg" type="submit">
-          Send order on WhatsApp · {naira(total)}
+          Send order on WhatsApp · {naira(product.price)}
         </button>
       )}
     </form>
