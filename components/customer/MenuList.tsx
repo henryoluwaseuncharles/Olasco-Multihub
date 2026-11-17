@@ -1,17 +1,40 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { useCart } from "./CartProvider";
+import { createCartOrderListId, useCart } from "./CartProvider";
 import { naira } from "@/lib/format";
 import type { MenuItem, Vendor } from "@/lib/types";
 
 export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] }) {
   const { add, decrement, qtyOf, cart, countOf, subtotalOf } = useCart();
+  const searchParams = useSearchParams();
+  const requestedListId = searchParams.get("orderList");
+  const [listSelection, setListSelection] = useState<{ vendorId: string; listId: string } | null>(null);
+  const selectedListId = listSelection?.vendorId === vendor.id ? listSelection.listId : null;
+  const vendorOrderLists =
+    cart?.vendors.find((group) => group.vendorId === vendor.id)?.orderLists ?? [];
+  const requestedListExists = vendorOrderLists.some((list) => list.id === requestedListId);
+  const activeListId =
+    selectedListId ??
+    (requestedListExists ? requestedListId : vendorOrderLists.at(-1)?.id ?? null);
+
+  useEffect(() => {
+    if (selectedListId) return;
+    const target = requestedListExists ? requestedListId : vendorOrderLists.at(-1)?.id;
+    if (target) setListSelection({ vendorId: vendor.id, listId: target });
+  }, [requestedListExists, requestedListId, selectedListId, vendor.id, vendorOrderLists]);
+
   const vendorCount = countOf(vendor.id);
   const vendorSubtotal = subtotalOf(vendor.id);
   const cartIsHere = vendorCount > 0;
   const otherVendors = cart?.vendors.filter((group) => group.vendorId !== vendor.id) ?? [];
+  const addItem = (item: MenuItem) => {
+    const listId = add(vendor, item, activeListId ?? undefined);
+    setListSelection({ vendorId: vendor.id, listId });
+  };
 
   return (
     <>
@@ -51,6 +74,41 @@ export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] 
           </div>
         ) : null}
 
+        {vendor.isOpen ? (
+          <div className="order-list-selector">
+            <label htmlFor="active-order-list">Add meals to</label>
+            <select
+              className="input"
+              id="active-order-list"
+              value={activeListId ?? ""}
+              onChange={(event) => {
+                const listId = event.target.value;
+                setListSelection(listId ? { vendorId: vendor.id, listId } : null);
+              }}
+            >
+              {!activeListId ? <option value="" disabled>Start a new order list</option> : null}
+              {vendorOrderLists.map((list, index) => (
+                <option key={list.id} value={list.id}>
+                  Order list {index + 1} ({list.items.length} items)
+                </option>
+              ))}
+              {activeListId && !vendorOrderLists.some((list) => list.id === activeListId) ? (
+                <option value={activeListId}>New order list</option>
+              ) : null}
+            </select>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() =>
+                setListSelection({ vendorId: vendor.id, listId: createCartOrderListId() })
+              }
+            >
+              + New list
+            </button>
+            <small>Items in different lists stay separate for the restaurant and rider.</small>
+          </div>
+        ) : null}
+
         <div className="menu-section-head">
           <h2>Menu</h2>
           <span>{items.length} items</span>
@@ -58,7 +116,7 @@ export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] 
 
         <div className="menu-list">
           {items.map((item) => {
-            const qty = cartIsHere ? qtyOf(vendor.id, item.id) : 0;
+            const qty = activeListId ? qtyOf(vendor.id, activeListId, item.id) : 0;
             return (
               <div key={item.id} className={`menu-item ${!item.isAvailable ? "is-soldout" : ""}`}>
                 <div className="menu-item-body">
@@ -73,16 +131,22 @@ export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] 
                 {item.isAvailable && vendor.isOpen ? (
                   qty > 0 ? (
                     <div className="stepper">
-                      <button type="button" onClick={() => decrement(vendor.id, item.id)} aria-label={`Remove one ${item.name}`}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (activeListId) decrement(vendor.id, activeListId, item.id);
+                        }}
+                        aria-label={`Remove one ${item.name}`}
+                      >
                         <Icon name="minus" size={15} />
                       </button>
                       <b>{qty}</b>
-                      <button type="button" onClick={() => add(vendor, item)} aria-label={`Add one ${item.name}`}>
+                      <button type="button" onClick={() => addItem(item)} aria-label={`Add one ${item.name}`}>
                         <Icon name="plus" size={15} />
                       </button>
                     </div>
                   ) : (
-                    <button type="button" className="add-btn" onClick={() => add(vendor, item)}>
+                    <button type="button" className="add-btn" onClick={() => addItem(item)}>
                       <Icon name="plus" size={16} /> Add
                     </button>
                   )
@@ -99,7 +163,7 @@ export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] 
             <span className="cart-bar-count">{vendorCount}</span>
             <span className="cart-bar-copy">
               <b>{naira(vendorSubtotal)}</b>
-              <small>{vendor.name}</small>
+              <small>{vendor.name} · {vendorOrderLists.length} order lists</small>
             </span>
             <span className="cart-bar-go">
               View cart <Icon name="chevron-right" size={17} />

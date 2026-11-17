@@ -3,7 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 export type CartLine = { id: string; name: string; price: number; qty: number };
-export type CartVendor = { vendorId: string; vendorName: string; items: CartLine[] };
+export type CartOrderList = { id: string; items: CartLine[] };
+export type CartVendor = { vendorId: string; vendorName: string; orderLists: CartOrderList[] };
 export type CartState = { vendors: CartVendor[] };
 
 type VendorRef = { id: string; name: string };
@@ -15,35 +16,81 @@ type CartContextValue = {
   ready: boolean;
   count: number;
   subtotal: number;
-  add: (vendor: VendorRef, item: ItemRef) => void;
-  decrement: (vendorId: string, itemId: string) => void;
-  setQty: (vendorId: string, itemId: string, qty: number) => void;
+  add: (vendor: VendorRef, item: ItemRef, orderListId?: string) => string;
+  decrement: (vendorId: string, orderListId: string, itemId: string) => void;
+  setQty: (vendorId: string, orderListId: string, itemId: string, qty: number) => void;
+  removeOrderList: (vendorId: string, orderListId: string) => void;
   removeVendor: (vendorId: string) => void;
   clear: () => void;
-  qtyOf: (vendorId: string, itemId: string) => number;
-  countOf: (vendorId: string) => number;
-  subtotalOf: (vendorId: string) => number;
+  qtyOf: (vendorId: string, orderListId: string | null, itemId: string) => number;
+  countOf: (vendorId: string, orderListId?: string) => number;
+  subtotalOf: (vendorId: string, orderListId?: string) => number;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
-const STORAGE_KEY = "olasco_cart_v3";
-const LEGACY_KEY = "olasco_cart_v2";
+const STORAGE_KEY = "olasco_cart_v4";
+const LEGACY_KEYS = ["olasco_cart_v3", "olasco_cart_v2"];
+
+export function createCartOrderListId() {
+  return `list_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function parseStoredCart(raw: string): CartState | null {
+  type StoredVendor = {
+    vendorId?: unknown;
+    vendorName?: unknown;
+    orderLists?: unknown;
+    items?: unknown;
+  };
+  const parsed = JSON.parse(raw) as {
+    vendors?: StoredVendor[];
+    vendorId?: unknown;
+    vendorName?: unknown;
+    orderLists?: unknown;
+    items?: unknown;
+  };
+  const savedVendors = Array.isArray(parsed.vendors)
+    ? parsed.vendors
+    : parsed.vendorId && Array.isArray(parsed.items)
+      ? [parsed]
+      : [];
+  const vendors = savedVendors.flatMap((savedVendor) => {
+    if (typeof savedVendor.vendorId !== "string" || typeof savedVendor.vendorName !== "string") {
+      return [];
+    }
+
+    const savedLists: unknown[] = Array.isArray(savedVendor.orderLists)
+      ? savedVendor.orderLists
+      : Array.isArray(savedVendor.items)
+        ? [{ id: createCartOrderListId(), items: savedVendor.items }]
+        : [];
+    const orderLists = savedLists.flatMap((value) => {
+      if (!value || typeof value !== "object") return [];
+      const list = value as { id?: unknown; items?: unknown };
+      if (!Array.isArray(list.items) || list.items.length === 0) return [];
+      return [{
+        id: typeof list.id === "string" && list.id ? list.id : createCartOrderListId(),
+        items: list.items as CartLine[],
+      }];
+    });
+
+    return orderLists.length
+      ? [{ vendorId: savedVendor.vendorId, vendorName: savedVendor.vendorName, orderLists }]
+      : [];
+  });
+  return vendors.length ? { vendors } : null;
+}
 
 function loadStoredCart(): CartState | null {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as CartState;
-      if (parsed && Array.isArray(parsed.vendors)) return parsed;
-    }
-    // Migrate a single-vendor cart saved by an older version of the app.
-    const legacy = window.localStorage.getItem(LEGACY_KEY);
-    if (legacy) {
-      const old = JSON.parse(legacy) as { vendorId: string; vendorName: string; items: CartLine[] };
-      window.localStorage.removeItem(LEGACY_KEY);
-      if (old?.vendorId && Array.isArray(old.items) && old.items.length) {
-        return { vendors: [{ vendorId: old.vendorId, vendorName: old.vendorName, items: old.items }] };
-      }
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    if (stored) return parseStoredCart(stored);
+
+    for (const key of LEGACY_KEYS) {
+      const legacy = window.localStorage.getItem(key);
+      if (!legacy) continue;
+      window.localStorage.removeItem(key);
+      return parseStoredCart(legacy);
     }
   } catch {
     /* ignore malformed cart */
@@ -70,55 +117,101 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [cart, ready]);
 
-  const add = useCallback((vendor: VendorRef, item: ItemRef) => {
+  const add = useCallback((vendor: VendorRef, item: ItemRef, orderListId?: string) => {
+    const existingVendor = cart?.vendors.find((group) => group.vendorId === vendor.id);
+    const targetListId =
+      orderListId ?? existingVendor?.orderLists.at(-1)?.id ?? createCartOrderListId();
+
     setCart((current) => {
-      const vendors = current ? current.vendors.map((group) => ({ ...group, items: [...group.items] })) : [];
+      const vendors = current
+        ? current.vendors.map((group) => ({
+            ...group,
+            orderLists: group.orderLists.map((list) => ({ ...list, items: [...list.items] })),
+          }))
+        : [];
       let group = vendors.find((entry) => entry.vendorId === vendor.id);
       if (!group) {
-        group = { vendorId: vendor.id, vendorName: vendor.name, items: [] };
+        group = { vendorId: vendor.id, vendorName: vendor.name, orderLists: [] };
         vendors.push(group);
       }
-      const existing = group.items.find((line) => line.id === item.id);
+
+      let orderList = group.orderLists.find((list) => list.id === targetListId);
+      if (!orderList) {
+        orderList = { id: targetListId, items: [] };
+        group.orderLists.push(orderList);
+      }
+
+      const existing = orderList.items.find((line) => line.id === item.id);
       if (existing) existing.qty += 1;
-      else group.items.push({ id: item.id, name: item.name, price: item.price, qty: 1 });
+      else orderList.items.push({ id: item.id, name: item.name, price: item.price, qty: 1 });
       return { vendors };
     });
-  }, []);
 
-  const decrement = useCallback((vendorId: string, itemId: string) => {
+    return targetListId;
+  }, [cart]);
+
+  const decrement = useCallback((vendorId: string, orderListId: string, itemId: string) => {
     setCart((current) => {
       if (!current) return current;
       const vendors = current.vendors
-        .map((group) =>
-          group.vendorId === vendorId
-            ? {
-                ...group,
-                items: group.items
-                  .map((line) => (line.id === itemId ? { ...line, qty: line.qty - 1 } : line))
-                  .filter((line) => line.qty > 0),
-              }
-            : group,
-        )
-        .filter((group) => group.items.length > 0);
+        .map((group) => ({
+          ...group,
+          orderLists: group.orderLists
+            .map((list) =>
+              group.vendorId === vendorId && list.id === orderListId
+                ? {
+                    ...list,
+                    items: list.items
+                      .map((line) => (line.id === itemId ? { ...line, qty: line.qty - 1 } : line))
+                      .filter((line) => line.qty > 0),
+                  }
+                : list,
+            )
+            .filter((list) => list.items.length > 0),
+        }))
+        .filter((group) => group.orderLists.length > 0);
       return vendors.length ? { vendors } : null;
     });
   }, []);
 
-  const setQty = useCallback((vendorId: string, itemId: string, qty: number) => {
+  const setQty = useCallback((vendorId: string, orderListId: string, itemId: string, qty: number) => {
     setCart((current) => {
       if (!current) return current;
       const vendors = current.vendors
-        .map((group) =>
-          group.vendorId === vendorId
-            ? {
-                ...group,
-                items: group.items
-                  .map((line) => (line.id === itemId ? { ...line, qty: Math.max(0, Math.min(20, qty)) } : line))
-                  .filter((line) => line.qty > 0),
-              }
-            : group,
-        )
-        .filter((group) => group.items.length > 0);
+        .map((group) => ({
+          ...group,
+          orderLists: group.orderLists
+            .map((list) =>
+              group.vendorId === vendorId && list.id === orderListId
+                ? {
+                    ...list,
+                    items: list.items
+                      .map((line) =>
+                        line.id === itemId ? { ...line, qty: Math.max(0, Math.min(20, qty)) } : line,
+                      )
+                      .filter((line) => line.qty > 0),
+                  }
+                : list,
+            )
+            .filter((list) => list.items.length > 0),
+        }))
+        .filter((group) => group.orderLists.length > 0);
+      return vendors.length ? { vendors } : null;
+    });
+  }, []);
+
+  const removeOrderList = useCallback((vendorId: string, orderListId: string) => {
+    setCart((current) => {
+      if (!current) return current;
+      const vendors = current.vendors
+        .map((group) => ({
+          ...group,
+          orderLists:
+            group.vendorId === vendorId
+              ? group.orderLists.filter((list) => list.id !== orderListId)
+              : group.orderLists,
+        }))
+        .filter((group) => group.orderLists.length > 0);
       return vendors.length ? { vendors } : null;
     });
   }, []);
@@ -136,13 +229,28 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<CartContextValue>(() => {
     const vendors = cart?.vendors ?? [];
     const count = vendors.reduce(
-      (sum, group) => sum + group.items.reduce((groupSum, line) => groupSum + line.qty, 0),
+      (sum, group) =>
+        sum +
+        group.orderLists.reduce(
+          (groupSum, list) => groupSum + list.items.reduce((listSum, line) => listSum + line.qty, 0),
+          0,
+        ),
       0,
     );
     const subtotal = vendors.reduce(
-      (sum, group) => sum + group.items.reduce((groupSum, line) => groupSum + line.qty * line.price, 0),
+      (sum, group) =>
+        sum +
+        group.orderLists.reduce(
+          (groupSum, list) =>
+            groupSum + list.items.reduce((listSum, line) => listSum + line.qty * line.price, 0),
+          0,
+        ),
       0,
     );
+
+    const getLists = (vendorId: string) =>
+      vendors.find((group) => group.vendorId === vendorId)?.orderLists ?? [];
+
     return {
       cart,
       vendors,
@@ -152,20 +260,27 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       add,
       decrement,
       setQty,
+      removeOrderList,
       removeVendor,
       clear,
-      qtyOf: (vendorId, itemId) =>
-        vendors.find((group) => group.vendorId === vendorId)?.items.find((line) => line.id === itemId)?.qty ?? 0,
-      countOf: (vendorId) =>
-        vendors
-          .find((group) => group.vendorId === vendorId)
-          ?.items.reduce((groupSum, line) => groupSum + line.qty, 0) ?? 0,
-      subtotalOf: (vendorId) =>
-        vendors
-          .find((group) => group.vendorId === vendorId)
-          ?.items.reduce((groupSum, line) => groupSum + line.qty * line.price, 0) ?? 0,
+      qtyOf: (vendorId, orderListId, itemId) =>
+        getLists(vendorId)
+          .find((list) => list.id === orderListId)
+          ?.items.find((line) => line.id === itemId)?.qty ?? 0,
+      countOf: (vendorId, orderListId) =>
+        getLists(vendorId)
+          .filter((list) => !orderListId || list.id === orderListId)
+          .reduce((sum, list) => sum + list.items.reduce((listSum, line) => listSum + line.qty, 0), 0),
+      subtotalOf: (vendorId, orderListId) =>
+        getLists(vendorId)
+          .filter((list) => !orderListId || list.id === orderListId)
+          .reduce(
+            (sum, list) =>
+              sum + list.items.reduce((listSum, line) => listSum + line.qty * line.price, 0),
+            0,
+          ),
     };
-  }, [add, cart, clear, decrement, ready, removeVendor, setQty]);
+  }, [add, cart, clear, decrement, ready, removeOrderList, removeVendor, setQty]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

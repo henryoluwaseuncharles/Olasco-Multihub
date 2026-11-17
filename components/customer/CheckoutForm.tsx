@@ -34,7 +34,7 @@ export function CheckoutForm({
     );
   }
 
-  if (!group || group.items.length === 0) {
+  if (!group || !group.orderLists.some((orderList) => orderList.items.length > 0)) {
     return (
       <div className="page-pad">
         <div className="empty-state">
@@ -49,8 +49,14 @@ export function CheckoutForm({
     );
   }
 
-  const count = group.items.reduce((sum, line) => sum + line.qty, 0);
-  const subtotal = group.items.reduce((sum, line) => sum + line.qty * line.price, 0);
+  const count = group.orderLists.reduce(
+    (sum, list) => sum + list.items.reduce((listSum, line) => listSum + line.qty, 0),
+    0,
+  );
+  const subtotal = group.orderLists.reduce(
+    (sum, list) => sum + list.items.reduce((listSum, line) => listSum + line.qty * line.price, 0),
+    0,
+  );
   const total = subtotal;
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -60,14 +66,18 @@ export function CheckoutForm({
       setError("Please add your name, phone number and delivery address.");
       return;
     }
-    const lines = group.items.map((line) => `- ${line.qty}x ${line.name} - ${naira(line.price * line.qty)}`);
+    const lines = group.orderLists.flatMap((orderList, index) => [
+      `*Order list ${index + 1}*`,
+      ...orderList.items.map(
+        (line) => `- ${line.qty}x ${line.name} - ${naira(line.price * line.qty)}`,
+      ),
+      "",
+    ]);
     const message = [
       "*Food Delivery order - Olasco Multi Hub*",
       "",
       `*Restaurant:* ${group.vendorName}`,
-      "*Items:*",
       ...lines,
-      "",
       `*Total: ${naira(total)}*`,
       "",
       "*Customer details*",
@@ -99,39 +109,51 @@ export function CheckoutForm({
 
       <section className="panel">
         <div className="panel-head">
-          <h2>Your order</h2>
+          <h2>Your order lists</h2>
           <span>
             {count} {count === 1 ? "item" : "items"}
           </span>
         </div>
-        <div className="cart-lines">
-          {group.items.map((line) => (
-            <div className="cart-line" key={line.id}>
-              <div className="cart-line-copy">
-                <b>{line.name}</b>
-                <span>{naira(line.price)} each</span>
-              </div>
-              <div className="stepper stepper-sm">
-                <button
-                  type="button"
-                  onClick={() => decrement(group.vendorId, line.id)}
-                  aria-label={`Remove one ${line.name}`}
-                >
-                  <Icon name="minus" size={14} />
-                </button>
-                <b>{line.qty}</b>
-                <button
-                  type="button"
-                  onClick={() => add({ id: group.vendorId, name: group.vendorName }, line)}
-                  aria-label={`Add one ${line.name}`}
-                >
-                  <Icon name="plus" size={14} />
-                </button>
-              </div>
-              <span className="cart-line-total">{naira(line.price * line.qty)}</span>
+        {group.orderLists.map((orderList, index) => (
+          <div className="cart-order-list" key={orderList.id}>
+            <div className="cart-order-head">
+              <b>Order list {index + 1}</b>
+              <span>{orderList.items.reduce((sum, line) => sum + line.qty, 0)} items</span>
             </div>
-          ))}
-        </div>
+            <div className="cart-lines">
+              {orderList.items.map((line) => (
+                <div className="cart-line" key={`${orderList.id}:${line.id}`}>
+                  <div className="cart-line-copy">
+                    <b>{line.name}</b>
+                    <span>{naira(line.price)} each</span>
+                  </div>
+                  <div className="stepper stepper-sm">
+                    <button
+                      type="button"
+                      onClick={() => decrement(group.vendorId, orderList.id, line.id)}
+                      aria-label={`Remove one ${line.name} from order list ${index + 1}`}
+                    >
+                      <Icon name="minus" size={14} />
+                    </button>
+                    <b>{line.qty}</b>
+                    <button
+                      type="button"
+                      onClick={() => add({ id: group.vendorId, name: group.vendorName }, line, orderList.id)}
+                      aria-label={`Add one ${line.name} to order list ${index + 1}`}
+                    >
+                      <Icon name="plus" size={14} />
+                    </button>
+                  </div>
+                  <span className="cart-line-total">{naira(line.price * line.qty)}</span>
+                </div>
+              ))}
+            </div>
+            <div className="cart-group-total">
+              <span>List subtotal</span>
+              <b>{naira(orderList.items.reduce((sum, line) => sum + line.qty * line.price, 0))}</b>
+            </div>
+          </div>
+        ))}
       </section>
 
       <section className="panel">
@@ -170,10 +192,10 @@ export function CheckoutForm({
       ) : null}
 
       <button className="btn btn-primary btn-block btn-lg" type="submit">
-        Send order on WhatsApp · {naira(total)}
+        Send all lists on WhatsApp · {naira(total)}
       </button>
       <p className="checkout-fineprint">
-        Your order details will be sent to Olasco on WhatsApp for confirmation.
+        Each order list will stay separate in this single vendor checkout.
       </p>
     </form>
   );
