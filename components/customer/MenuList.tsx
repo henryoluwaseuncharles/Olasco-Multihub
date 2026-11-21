@@ -9,31 +9,62 @@ import { naira } from "@/lib/format";
 import type { MenuItem, Vendor } from "@/lib/types";
 
 export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] }) {
-  const { add, decrement, qtyOf, cart, countOf, subtotalOf } = useCart();
+  const { add, ready, cart, countOf } = useCart();
   const searchParams = useSearchParams();
   const requestedListId = searchParams.get("orderList");
   const [listSelection, setListSelection] = useState<{ vendorId: string; listId: string } | null>(null);
+  const [draftItems, setDraftItems] = useState<Record<string, { item: MenuItem; qty: number }>>({});
   const selectedListId = listSelection?.vendorId === vendor.id ? listSelection.listId : null;
   const vendorOrderLists =
     cart?.vendors.find((group) => group.vendorId === vendor.id)?.orderLists ?? [];
   const requestedListExists = vendorOrderLists.some((list) => list.id === requestedListId);
   const activeListId =
     selectedListId ??
-    (requestedListExists ? requestedListId : vendorOrderLists.at(-1)?.id ?? null);
+    (requestedListExists ? requestedListId : null);
 
   useEffect(() => {
+    setDraftItems({});
+  }, [vendor.id]);
+
+  useEffect(() => {
+    if (!ready) return;
     if (selectedListId) return;
-    const target = requestedListExists ? requestedListId : vendorOrderLists.at(-1)?.id;
-    if (target) setListSelection({ vendorId: vendor.id, listId: target });
-  }, [requestedListExists, requestedListId, selectedListId, vendor.id, vendorOrderLists]);
+    const target =
+      requestedListExists && requestedListId ? requestedListId : createCartOrderListId();
+    setListSelection({ vendorId: vendor.id, listId: target });
+  }, [ready, requestedListExists, requestedListId, selectedListId, vendor.id]);
 
   const vendorCount = countOf(vendor.id);
-  const vendorSubtotal = subtotalOf(vendor.id);
-  const cartIsHere = vendorCount > 0;
+  const draftCount = Object.values(draftItems).reduce((sum, entry) => sum + entry.qty, 0);
+  const draftSubtotal = Object.values(draftItems).reduce(
+    (sum, entry) => sum + entry.qty * entry.item.price,
+    0,
+  );
   const otherVendors = cart?.vendors.filter((group) => group.vendorId !== vendor.id) ?? [];
-  const addItem = (item: MenuItem) => {
-    const listId = add(vendor, item, activeListId ?? undefined);
-    setListSelection({ vendorId: vendor.id, listId });
+  const changeDraftQty = (item: MenuItem, change: number) => {
+    setDraftItems((current) => {
+      const currentEntry = current[item.id];
+      const qty = (currentEntry?.qty ?? 0) + change;
+      if (qty <= 0) {
+        const next = { ...current };
+        delete next[item.id];
+        return next;
+      }
+      return { ...current, [item.id]: { item, qty } };
+    });
+  };
+  const addDraftToCart = () => {
+    if (draftCount === 0) return;
+
+    const listId = activeListId ?? createCartOrderListId();
+    for (const { item, qty } of Object.values(draftItems)) {
+      for (let count = 0; count < qty; count += 1) {
+        add(vendor, item, listId);
+      }
+    }
+
+    setDraftItems({});
+    setListSelection({ vendorId: vendor.id, listId: createCartOrderListId() });
   };
 
   return (
@@ -58,7 +89,7 @@ export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] 
         </div>
       </div>
 
-      <div className="page-pad">
+      <div className="page-pad menu-page-pad">
         {!vendor.isOpen ? (
           <div className="notice notice-warn">
             <Icon name="clock" size={17} />
@@ -116,7 +147,7 @@ export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] 
 
         <div className="menu-list">
           {items.map((item) => {
-            const qty = activeListId ? qtyOf(vendor.id, activeListId, item.id) : 0;
+            const qty = draftItems[item.id]?.qty ?? 0;
             return (
               <div key={item.id} className={`menu-item ${!item.isAvailable ? "is-soldout" : ""}`}>
                 <div className="menu-item-body">
@@ -133,20 +164,22 @@ export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] 
                     <div className="stepper">
                       <button
                         type="button"
-                        onClick={() => {
-                          if (activeListId) decrement(vendor.id, activeListId, item.id);
-                        }}
-                        aria-label={`Remove one ${item.name}`}
+                        onClick={() => changeDraftQty(item, -1)}
+                        aria-label={`Remove one ${item.name} from your selection`}
                       >
                         <Icon name="minus" size={15} />
                       </button>
                       <b>{qty}</b>
-                      <button type="button" onClick={() => addItem(item)} aria-label={`Add one ${item.name}`}>
+                      <button
+                        type="button"
+                        onClick={() => changeDraftQty(item, 1)}
+                        aria-label={`Add one ${item.name} to your selection`}
+                      >
                         <Icon name="plus" size={15} />
                       </button>
                     </div>
                   ) : (
-                    <button type="button" className="add-btn" onClick={() => addItem(item)}>
+                    <button type="button" className="add-btn" onClick={() => changeDraftQty(item, 1)}>
                       <Icon name="plus" size={16} /> Add
                     </button>
                   )
@@ -157,18 +190,18 @@ export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] 
         </div>
       </div>
 
-      {cartIsHere ? (
-        <div className="cart-bar">
-          <Link href="/cart" className="cart-bar-inner">
-            <span className="cart-bar-count">{vendorCount}</span>
-            <span className="cart-bar-copy">
-              <b>{naira(vendorSubtotal)}</b>
-              <small>{vendor.name} · {vendorOrderLists.length} order lists</small>
-            </span>
-            <span className="cart-bar-go">
-              View cart <Icon name="chevron-right" size={17} />
-            </span>
-          </Link>
+      {draftCount > 0 || vendorCount > 0 ? (
+        <div className="menu-add-bar">
+          {draftCount > 0 ? (
+            <button type="button" className="btn btn-primary btn-lg" onClick={addDraftToCart}>
+              Add to cart · {draftCount} {draftCount === 1 ? "item" : "items"} · {naira(draftSubtotal)}
+            </button>
+          ) : null}
+          {vendorCount > 0 ? (
+            <Link href="/cart" className="menu-add-cart-link">
+              View cart <Icon name="chevron-right" size={16} />
+            </Link>
+          ) : null}
         </div>
       ) : null}
     </>

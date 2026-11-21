@@ -177,7 +177,7 @@ export function MenuItemFormButton({ vendorId, item }: { vendorId: string; item?
           </div>
           <div className="field">
             <label htmlFor="mi-price">Price (₦)</label>
-            <input id="mi-price" name="price" className="input" type="number" min="1" step="50" defaultValue={item?.price ?? 1500} required />
+            <input id="mi-price" name="price" className="input" type="number" min="1" step="1" defaultValue={item?.price ?? 1500} required />
           </div>
           <FormError message={error} />
           <div className="modal-actions">
@@ -286,7 +286,7 @@ export function ProductFormButton({ product }: { product?: Product }) {
           <div className="field-row">
             <div className="field">
               <label htmlFor="p-price">Price (₦)</label>
-              <input id="p-price" name="price" className="input" type="number" min="1" step="1000" defaultValue={product?.price ?? 50000} required />
+              <input id="p-price" name="price" className="input" type="number" min="1" step="1" defaultValue={product?.price ?? 50000} required />
             </div>
             <div className="field">
               <label htmlFor="p-stock">Stock</label>

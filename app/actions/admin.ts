@@ -31,7 +31,10 @@ export async function uploadAdminImage(formData: FormData) {
   }
   if (file.size > 4 * 1024 * 1024) return { ok: false as const, error: "Images must be 4 MB or smaller." };
 
-  const bucketName = process.env.FIREBASE_STORAGE_BUCKET;
+  const projectId = firebaseApp().options.projectId;
+  const bucketName =
+    process.env.FIREBASE_STORAGE_BUCKET?.trim() ||
+    (projectId ? `${projectId}.firebasestorage.app` : undefined);
   if (!bucketName) {
     return {
       ok: false as const,

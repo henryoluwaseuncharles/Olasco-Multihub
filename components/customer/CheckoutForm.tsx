@@ -192,7 +192,7 @@ export function CheckoutForm({
       ) : null}
 
       <button className="btn btn-primary btn-block btn-lg" type="submit">
-        Send all lists on WhatsApp · {naira(total)}
+        Confirm your order · {naira(total)}
       </button>
       <p className="checkout-fineprint">
         Each order list will stay separate in this single vendor checkout.
