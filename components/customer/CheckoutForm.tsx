@@ -89,7 +89,6 @@ export function CheckoutForm({
       .filter(Boolean)
       .join("\n");
     openWhatsApp(message, settings.whatsapp);
-    removeVendor(group.vendorId);
   };
 
   return (
@@ -195,7 +194,7 @@ export function CheckoutForm({
         Confirm your order · {naira(total)}
       </button>
       <p className="checkout-fineprint">
-        Each order list will stay separate in this single vendor checkout.
+        Your order lists stay separate. Send your message in WhatsApp to confirm; your cart stays saved until you clear it.
       </p>
     </form>
   );

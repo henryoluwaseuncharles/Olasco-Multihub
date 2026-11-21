@@ -2974,7 +2974,7 @@ a.vendor-card:hover {
   top: 0;
   display: flex;
   flex-direction: column;
-  width: 236px;
+  width: 260px;
   height: 100dvh;
   padding: 20px 0 16px;
   background: var(--ink);
@@ -3008,19 +3008,20 @@ a.vendor-card:hover {
 .admin-nav {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  padding: 0 10px;
+  gap: 5px;
+  padding: 0 12px;
 }
 
 .admin-nav-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 9px;
+  gap: 12px;
+  min-height: 48px;
+  padding: 12px 14px;
+  border-radius: 10px;
   color: #b4b0a2;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 600;
   transition: background 0.12s ease, color 0.12s ease;
 }
 
@@ -3038,6 +3039,12 @@ a.vendor-card:hover {
 .admin-nav-item svg {
   flex-shrink: 0;
   opacity: 0.9;
+}
+
+.admin-nav-item:focus-visible,
+.admin-foot-link:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
 }
 
 .admin-sidebar-foot {
@@ -4228,53 +4235,56 @@ a.vendor-card:hover {
     z-index: 30;
     width: 100%;
     height: auto;
-    padding: 8px 10px;
-    flex-direction: row;
-    align-items: center;
+    padding: 8px 12px 10px;
+    flex-direction: column;
+    align-items: stretch;
     gap: 0;
-    overflow-x: auto;
+    overflow: visible;
   }
   .admin-logo {
     display: none;
   }
   .admin-nav {
     flex-direction: row;
-    gap: 2px;
-    padding: 0;
+    gap: 6px;
+    min-width: 0;
+    padding: 0 0 4px;
     overflow-x: auto;
-    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
   }
   .admin-nav::-webkit-scrollbar {
-    display: none;
+    height: 4px;
   }
   .admin-nav-item {
-    padding: 8px 11px;
+    flex: 0 0 auto;
+    min-height: 46px;
+    padding: 10px 14px;
     white-space: nowrap;
-    font-size: 12px;
-  }
-  .admin-nav-item span {
-    display: none;
-  }
-  .admin-nav-item.is-active span {
-    display: inline;
+    font-size: 14px;
   }
   .admin-sidebar-foot {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 8px;
-    margin-left: auto;
-    padding: 0 0 0 8px;
-    border-top: 0;
+    margin: 4px 0 0;
+    padding: 8px 0 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
     flex-shrink: 0;
+  }
+  .admin-sidebar-foot form {
+    flex: 1;
   }
   .admin-sidebar-foot p {
     display: none;
   }
   .admin-foot-link {
-    padding: 6px;
-  }
-  .admin-foot-link span {
-    display: none;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 13px;
+    white-space: nowrap;
   }
   .admin-main {
     padding: 18px 14px 36px;

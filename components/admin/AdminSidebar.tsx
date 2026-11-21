@@ -33,6 +33,7 @@ export function AdminSidebar() {
             key={item.href}
             href={item.href}
             className={`admin-nav-item ${isActive(item.href) ? "is-active" : ""}`}
+            aria-current={isActive(item.href) ? "page" : undefined}
           >
             <Icon name={item.icon} size={18} />
             <span>{item.label}</span>
