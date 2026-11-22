@@ -13,9 +13,6 @@ runConfig:
 # Firestore access uses Application Default Credentials automatically on
 # App Hosting, so no Firebase service-account keys are needed here.
 env:
-  - variable: FIREBASE_STORAGE_BUCKET
-    value: sdlogistics-4a71f.firebasestorage.app
-
   # Signs the admin session cookie. Create it with:
   #   firebase apphosting:secrets:set OLASCO_SECRET
   - variable: OLASCO_SECRET

@@ -4,14 +4,80 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Modal } from "./Modal";
 import { Icon } from "@/components/Icon";
+import { MAX_CATALOG_IMAGE_BYTES, MAX_SOURCE_IMAGE_BYTES } from "@/lib/image";
 import {
   saveMenuItem,
   saveProduct,
   saveRider,
   saveVendor,
-  uploadAdminImage,
 } from "@/app/actions/admin";
 import type { MenuItem, Product, Rider, Vendor } from "@/lib/types";
+
+async function compressAdminImage(
+  file: File,
+): Promise<{ ok: true; dataUrl: string } | { ok: false; error: string }> {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    return { ok: false, error: "Choose a JPG, PNG, or WebP image." };
+  }
+  if (file.size > MAX_SOURCE_IMAGE_BYTES) {
+    return { ok: false, error: "Original images must be 4 MB or smaller." };
+  }
+
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    return { ok: false, error: "This image could not be opened. Choose another image and try again." };
+  }
+
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d");
+  if (!context) {
+    bitmap.close();
+    return { ok: false, error: "This browser could not prepare the image. Try another browser." };
+  }
+
+  try {
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    let width = Math.max(1, Math.round(bitmap.width * scale));
+    let height = Math.max(1, Math.round(bitmap.height * scale));
+
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      canvas.width = width;
+      canvas.height = height;
+      context.drawImage(bitmap, 0, 0, width, height);
+      const quality = Math.max(0.35, 0.82 - attempt * 0.08);
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, "image/webp", quality),
+      );
+      if (!blob || blob.type !== "image/webp") {
+        return { ok: false, error: "This browser could not compress the image to WebP." };
+      }
+
+      if (blob.size <= MAX_CATALOG_IMAGE_BYTES) {
+        const dataUrl = await new Promise<string | null>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
+          reader.onerror = () => resolve(null);
+          reader.readAsDataURL(blob);
+        });
+        if (!dataUrl) {
+          return { ok: false, error: "The image could not be prepared. Please try again." };
+        }
+        return { ok: true, dataUrl };
+      }
+
+      width = Math.max(1, Math.floor(width * 0.8));
+      height = Math.max(1, Math.floor(height * 0.8));
+    }
+  } catch {
+    return { ok: false, error: "The image could not be compressed. Choose another image and try again." };
+  } finally {
+    bitmap.close();
+  }
+
+  return { ok: false, error: "This image is too detailed to fit. Choose a smaller image." };
+}
 
 function FormError({ message }: { message: string }) {
   if (!message) return null;
@@ -36,14 +102,12 @@ export function VendorFormButton({ vendor }: { vendor?: Vendor }) {
       let image = vendor?.image ?? null;
       const imageFile = data.get("imageFile");
       if (imageFile instanceof File && imageFile.size > 0) {
-        const uploadData = new FormData();
-        uploadData.set("image", imageFile);
-        const upload = await uploadAdminImage(uploadData);
-        if (!upload.ok) {
-          setError(upload.error);
+        const prepared = await compressAdminImage(imageFile);
+        if (!prepared.ok) {
+          setError(prepared.error);
           return;
         }
-        image = upload.url;
+        image = prepared.dataUrl;
       } else if (data.get("removeImage") === "on") {
         image = null;
       }
@@ -110,7 +174,7 @@ export function VendorFormButton({ vendor }: { vendor?: Vendor }) {
                 </label>
               </>
             ) : null}
-            <span className="hint">JPG, PNG, or WebP; maximum 4 MB.</span>
+            <span className="hint">JPG, PNG, or WebP up to 4 MB. Stored as WebP, maximum 500 KB.</span>
           </div>
           <FormError message={error} />
           <div className="modal-actions">
@@ -205,14 +269,12 @@ export function ProductFormButton({ product }: { product?: Product }) {
       let image = product?.image ?? null;
       const imageFile = data.get("imageFile");
       if (imageFile instanceof File && imageFile.size > 0) {
-        const uploadData = new FormData();
-        uploadData.set("image", imageFile);
-        const upload = await uploadAdminImage(uploadData);
-        if (!upload.ok) {
-          setError(upload.error);
+        const prepared = await compressAdminImage(imageFile);
+        if (!prepared.ok) {
+          setError(prepared.error);
           return;
         }
-        image = upload.url;
+        image = prepared.dataUrl;
       } else if (data.get("removeImage") === "on") {
         image = null;
       }
@@ -281,7 +343,7 @@ export function ProductFormButton({ product }: { product?: Product }) {
                 </label>
               </>
             ) : null}
-            <span className="hint">JPG, PNG, or WebP; maximum 4 MB.</span>
+            <span className="hint">JPG, PNG, or WebP up to 4 MB. Stored as WebP, maximum 500 KB.</span>
           </div>
           <div className="field-row">
             <div className="field">

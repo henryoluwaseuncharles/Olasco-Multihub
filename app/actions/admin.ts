@@ -1,11 +1,10 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
-import { getStorage } from "firebase-admin/storage";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
-import { COLLECTIONS, firebaseApp, getFirestoreDb, newId, SETTINGS_DOC } from "@/lib/firebase";
+import { MAX_CATALOG_IMAGE_BYTES } from "@/lib/image";
+import { COLLECTIONS, getFirestoreDb, newId, SETTINGS_DOC } from "@/lib/firebase";
 import { resetDemoData } from "@/lib/seed";
 import { isFinal, nextStatus, type OrderType, type Settings } from "@/lib/types";
 
@@ -22,47 +21,21 @@ function refresh() {
 const fail = (error: string): Result => ({ ok: false, error });
 const ok = (): Result => ({ ok: true });
 
-export async function uploadAdminImage(formData: FormData) {
-  await requireAdmin();
-  const file = formData.get("image");
-  if (!(file instanceof File) || file.size === 0) return { ok: false as const, error: "Choose an image to upload." };
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-    return { ok: false as const, error: "Choose a JPG, PNG, or WebP image." };
-  }
-  if (file.size > 4 * 1024 * 1024) return { ok: false as const, error: "Images must be 4 MB or smaller." };
+function validateCatalogImage(value: unknown) {
+  const image = text(value) || null;
+  if (!image?.startsWith("data:")) return { ok: true as const, image };
 
-  const projectId = firebaseApp().options.projectId;
-  const bucketName =
-    process.env.FIREBASE_STORAGE_BUCKET?.trim() ||
-    (projectId ? `${projectId}.firebasestorage.app` : undefined);
-  if (!bucketName) {
-    return {
-      ok: false as const,
-      error: "Image storage is not configured. Set FIREBASE_STORAGE_BUCKET to your Firebase Storage bucket.",
-    };
+  const match = /^data:image\/webp;base64,([A-Za-z0-9+/]+={0,2})$/.exec(image);
+  if (!match) return { ok: false as const, error: "Choose a valid compressed WebP image." };
+
+  const payload = match[1];
+  const padding = payload.endsWith("==") ? 2 : payload.endsWith("=") ? 1 : 0;
+  const byteLength = Math.floor((payload.length * 3) / 4) - padding;
+  if (byteLength > MAX_CATALOG_IMAGE_BYTES) {
+    return { ok: false as const, error: "Images must be 500 KB or smaller after compression." };
   }
 
-  const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
-  const objectName = `admin-images/${randomUUID()}.${extension}`;
-  const token = randomUUID();
-  const bucket = getStorage(firebaseApp()).bucket(bucketName);
-  try {
-    await bucket.file(objectName).save(Buffer.from(await file.arrayBuffer()), {
-      metadata: {
-        contentType: file.type,
-        cacheControl: "public, max-age=31536000, immutable",
-        metadata: { firebaseStorageDownloadTokens: token },
-      },
-    });
-  } catch (error) {
-    console.error("Admin image upload failed", error);
-    return { ok: false as const, error: "Image upload failed. Check Firebase Storage access and try again." };
-  }
-
-  return {
-    ok: true as const,
-    url: `https://firebasestorage.googleapis.com/v0/b/${encodeURIComponent(bucket.name)}/o/${encodeURIComponent(objectName)}?alt=media&token=${token}`,
-  };
+  return { ok: true as const, image };
 }
 
 type OrderDoc = {
@@ -105,7 +78,9 @@ export async function saveVendor(input: {
   const cuisine = text(input.cuisine) || "Local";
   const eta = text(input.eta) || "25-35";
   const emoji = text(input.emoji) || "🍽️";
-  const image = text(input.image) || null;
+  const imageResult = validateCatalogImage(input.image);
+  if (!imageResult.ok) return fail(imageResult.error);
+  const image = imageResult.image;
 
   const db = getFirestoreDb();
   const collection = db.collection(COLLECTIONS.vendors);
@@ -223,6 +198,8 @@ export async function saveProduct(input: {
   const category = text(input.category) || "Others";
   const emoji = text(input.emoji) || "📦";
   const description = text(input.description);
+  const imageResult = validateCatalogImage(input.image);
+  if (!imageResult.ok) return fail(imageResult.error);
 
   const db = getFirestoreDb();
   const collection = db.collection(COLLECTIONS.products);
@@ -233,7 +210,7 @@ export async function saveProduct(input: {
       price,
       stock,
       emoji,
-      image: input.image,
+      image: imageResult.image,
       description: description || null,
     });
   } else {
@@ -245,7 +222,7 @@ export async function saveProduct(input: {
       price,
       stock,
       emoji,
-      image: input.image,
+      image: imageResult.image,
       description: description || null,
       sort,
     });

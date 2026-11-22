@@ -7,8 +7,11 @@ type InstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
 
+// Keep the prompt outside React state so it survives route changes that
+// remount this button before the user taps it.
+let deferredPrompt: InstallPromptEvent | null = null;
+
 export function InstallAppButton() {
-  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
   const [showInstructions, setShowInstructions] = useState(false);
@@ -23,11 +26,11 @@ export function InstallAppButton() {
 
     const handleInstallPrompt = (event: Event) => {
       event.preventDefault();
-      setInstallPrompt(event as InstallPromptEvent);
+      deferredPrompt = event as InstallPromptEvent;
     };
     const handleInstalled = () => {
+      deferredPrompt = null;
       setIsInstalled(true);
-      setInstallPrompt(null);
     };
 
     window.addEventListener("beforeinstallprompt", handleInstallPrompt);
@@ -40,15 +43,21 @@ export function InstallAppButton() {
 
   const install = async () => {
     setError("");
-    if (!installPrompt) {
+    const prompt = deferredPrompt;
+    if (!prompt) {
+      // Browsers without a native install prompt (notably iOS Safari) can only
+      // install through their own menu.
       setShowInstructions(true);
       return;
     }
 
     try {
-      await installPrompt.prompt();
-      const { outcome } = await installPrompt.userChoice;
-      if (outcome === "accepted") setInstallPrompt(null);
+      await prompt.prompt();
+      const { outcome } = await prompt.userChoice;
+      if (outcome === "accepted") {
+        deferredPrompt = null;
+        setIsInstalled(true);
+      }
     } catch {
       setError("The install prompt could not be opened. Try your browser's Install app option.");
     }

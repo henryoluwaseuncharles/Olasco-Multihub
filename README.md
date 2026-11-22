@@ -1,11 +1,11 @@
 # Olasco Multi Hub
 
-Next.js app for **Olasco Multi Hub** (Ogbomoso delivery service) with a mobile-first customer experience and an admin office, backed by **Firebase (Firestore and Storage)** and deployed with **Firebase App Hosting**.
+Next.js app for **Olasco Multi Hub** (Ogbomoso delivery service) with a mobile-first customer experience and an admin office, backed by **Firebase Firestore** and deployed with **Firebase App Hosting**.
 
 ## Stack
 
 - **Next.js 16** (App Router) + **React 19** + **TypeScript**
-- **Firebase Firestore and Storage** (via the Firebase Admin SDK) for data and catalog images
+- **Firebase Firestore** (via the Firebase Admin SDK) for data and catalog images
 - Server Components/Server Actions for admin, WhatsApp handoff for customer requests
 - **Vercel** for deployment (Firebase App Hosting config is also included for a future Blaze upgrade)
 
@@ -26,10 +26,7 @@ Other scripts:
 
 ## Data & configuration
 
-All data lives in **Cloud Firestore**. The schema (settings, users, vendors, menu items, products, riders, orders) and demo data are created automatically the first time the app reads data.
-Vendor and appliance images are uploaded from the admin device to Firebase Storage.
-
-Create and enable a Firebase Storage bucket, then set `FIREBASE_STORAGE_BUCKET` to its bucket name. The service account needs permission to write objects to that bucket. Creating a Storage bucket may require upgrading the Firebase project billing plan.
+All data lives in **Cloud Firestore**. The schema (settings, users, vendors, menu items, products, riders, orders) and demo data are created automatically the first time the app reads data. Vendor and appliance images are resized and compressed to WebP (500 KB maximum) and stored in their Firestore documents. This avoids Storage bucket setup but increases Firestore document reads and data transfer for catalog images.
 
 Configuration is done with environment variables (see `.env.example`):
 
@@ -39,7 +36,6 @@ Configuration is done with environment variables (see `.env.example`):
 | `OLASCO_SEED_DEMO` | Set to `"false"` to skip seeding demo orders on a fresh database. |
 | `FIREBASE_SERVICE_ACCOUNT` | The **entire service-account JSON** as one variable (easiest on Vercel). |
 | `FIREBASE_PROJECT_ID` / `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY` | Service-account credentials as separate variables (alternative to the JSON above). |
-| `FIREBASE_STORAGE_BUCKET` | Firebase Storage bucket name used for admin-uploaded catalog images. |
 | `GOOGLE_APPLICATION_CREDENTIALS` | Path to a service-account JSON (local development). |
 | `FIRESTORE_EMULATOR_HOST` | Point at the local Firestore emulator (e.g. `127.0.0.1:8080`) to develop without a real project. |
 
@@ -82,7 +78,6 @@ Firestore works on the **free Spark plan**. Only the hosting needs a server, so 
    | Key | Value |
    | --- | --- |
    | `FIREBASE_SERVICE_ACCOUNT` | Paste the **entire contents** of the downloaded JSON file as the value. |
-   | `FIREBASE_STORAGE_BUCKET` | The name of the Firebase Storage bucket enabled for this project. |
    | `OLASCO_SECRET` | a random 32-byte hex string (see below) |
    | `OLASCO_SEED_DEMO` | `true` |
 
@@ -107,7 +102,7 @@ firebase apphosting:secrets:set OLASCO_SECRET
 firebase deploy
 ```
 
-Set `FIREBASE_STORAGE_BUCKET` in the `env` section of `apphosting.yaml`. `apphosting.yaml` sets the Cloud Run sizing and secrets, and `firebase.json` defines the `olasco-multihub` backend. Grant the runtime service account Firestore access:
+`apphosting.yaml` sets the Cloud Run sizing and secrets, and `firebase.json` defines the `olasco-multihub` backend. Grant the runtime service account Firestore access:
 
 ```bash
 gcloud projects add-iam-policy-binding YOUR_PROJECT_ID \
