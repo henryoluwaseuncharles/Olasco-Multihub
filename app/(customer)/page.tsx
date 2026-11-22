@@ -45,7 +45,7 @@ export default async function HomePage() {
           <div className="brand">
             OLASCO <span>MULTI HUB</span>
           </div>
-          <InstallAppButton settings={settings} />
+          <InstallAppButton />
         </div>
         <div className="hero-tag">More Than Just a Delivery Service!</div>
         <h1 className="hero-title">{greeting()}.</h1>

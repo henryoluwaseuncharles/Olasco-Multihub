@@ -16,11 +16,10 @@ import type {
 export const DEFAULT_SETTINGS: Settings = {
   whatsapp: "08071472771",
   businessAddress: "Ogbomoso, Oyo State",
-  appDownloadUrl: "",
   adminPin: "1234",
 };
 
-const TEXT_KEYS = ["whatsapp", "businessAddress", "appDownloadUrl", "adminPin"] as const;
+const TEXT_KEYS = ["whatsapp", "businessAddress", "adminPin"] as const;
 
 type Doc = Record<string, unknown>;
 

@@ -402,7 +402,7 @@ export async function assignRider(orderNo: string, riderId: string): Promise<Res
 /* ------------------------------ settings ------------------------------ */
 
 export async function saveSettings(
-  input: Pick<Settings, "whatsapp" | "businessAddress" | "appDownloadUrl" | "adminPin">,
+  input: Pick<Settings, "whatsapp" | "businessAddress" | "adminPin">,
 ): Promise<Result> {
   await requireAdmin();
   const pin = text(input.adminPin ?? "");
@@ -415,7 +415,6 @@ export async function saveSettings(
       {
         whatsapp: text(input.whatsapp),
         businessAddress: text(input.businessAddress),
-        appDownloadUrl: text(input.appDownloadUrl),
         adminPin: pin,
       },
       { merge: true },
