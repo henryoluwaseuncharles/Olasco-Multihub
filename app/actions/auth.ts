@@ -3,10 +3,10 @@
 import { timingSafeEqual } from "node:crypto";
 import { redirect } from "next/navigation";
 import { clearSession, getSession, setSession } from "@/lib/auth";
-import { getSettings } from "@/lib/data";
+import { getSettingsStrict } from "@/lib/data";
 
 export async function adminSignInAction(pin: string) {
-  const settings = await getSettings();
+  const settings = await getSettingsStrict();
   const expected = Buffer.from(settings.adminPin);
   const supplied = Buffer.from(pin.trim());
   const valid =

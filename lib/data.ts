@@ -1,3 +1,10 @@
+import {
+  FALLBACK_MENU,
+  FALLBACK_PRODUCTS,
+  FALLBACK_RIDERS,
+  FALLBACK_SETTINGS,
+  FALLBACK_VENDORS,
+} from "./fallback";
 import { COLLECTIONS, getFirestoreDb, SETTINGS_DOC } from "./firebase";
 import { ensureSeeded } from "./seed";
 import type {
@@ -23,7 +30,28 @@ const TEXT_KEYS = ["whatsapp", "businessAddress", "adminPin"] as const;
 
 type Doc = Record<string, unknown>;
 
-export async function getSettings(): Promise<Settings> {
+function isQuotaError(error: unknown) {
+  return (
+    error !== null &&
+    typeof error === "object" &&
+    "code" in error &&
+    (error as { code?: unknown }).code === 8
+  );
+}
+
+/** Firestore's free plan has a daily quota. If it is spent, serve the bundled
+ *  catalogue instead of returning a 500 for every customer page. */
+async function withQuotaFallback<T>(read: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await read();
+  } catch (error) {
+    if (isQuotaError(error)) return fallback;
+    throw error;
+  }
+}
+
+/** Security-sensitive read: never substitutes the demo PIN when Firestore is down. */
+export async function getSettingsStrict(): Promise<Settings> {
   await ensureSeeded();
   const snap = await getFirestoreDb().collection(COLLECTIONS.settings).doc(SETTINGS_DOC).get();
   const stored = (snap.data() ?? {}) as Doc;
@@ -35,6 +63,10 @@ export async function getSettings(): Promise<Settings> {
   return settings as Settings;
 }
 
+export async function getSettings(): Promise<Settings> {
+  return withQuotaFallback(() => getSettingsStrict(), FALLBACK_SETTINGS);
+}
+
 /** Settings for the customer app — strips the admin PIN before it reaches the browser. */
 export async function getPublicSettings(): Promise<PublicSettings> {
   const { adminPin: _adminPin, ...publicSettings } = await getSettings();
@@ -42,64 +74,76 @@ export async function getPublicSettings(): Promise<PublicSettings> {
 }
 
 export async function listVendors(): Promise<Vendor[]> {
-  await ensureSeeded();
-  const snap = await getFirestoreDb().collection(COLLECTIONS.vendors).get();
-  return snap.docs
-    .map((doc) => ({ id: doc.id, ...(doc.data() as Doc) }) as unknown as Vendor)
-    .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
+  return withQuotaFallback(async () => {
+    await ensureSeeded();
+    const snap = await getFirestoreDb().collection(COLLECTIONS.vendors).get();
+    return snap.docs
+      .map((doc) => ({ id: doc.id, ...(doc.data() as Doc) }) as unknown as Vendor)
+      .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
+  }, FALLBACK_VENDORS);
 }
 
 export async function getVendor(id: string): Promise<Vendor | undefined> {
-  await ensureSeeded();
-  const snap = await getFirestoreDb().collection(COLLECTIONS.vendors).doc(id).get();
-  if (!snap.exists) return undefined;
-  return { id: snap.id, ...(snap.data() as Doc) } as unknown as Vendor;
+  return withQuotaFallback(async () => {
+    await ensureSeeded();
+    const snap = await getFirestoreDb().collection(COLLECTIONS.vendors).doc(id).get();
+    if (!snap.exists) return undefined;
+    return { id: snap.id, ...(snap.data() as Doc) } as unknown as Vendor;
+  }, FALLBACK_VENDORS.find((vendor) => vendor.id === id));
 }
 
 export async function listMenu(vendorId: string): Promise<MenuItem[]> {
-  await ensureSeeded();
-  const snap = await getFirestoreDb()
-    .collection(COLLECTIONS.menuItems)
-    .where("vendorId", "==", vendorId)
-    .get();
-  return snap.docs
-    .map((doc) => ({ id: doc.id, ...(doc.data() as Doc) }) as unknown as MenuItem)
-    .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
+  return withQuotaFallback(async () => {
+    await ensureSeeded();
+    const snap = await getFirestoreDb()
+      .collection(COLLECTIONS.menuItems)
+      .where("vendorId", "==", vendorId)
+      .get();
+    return snap.docs
+      .map((doc) => ({ id: doc.id, ...(doc.data() as Doc) }) as unknown as MenuItem)
+      .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
+  }, FALLBACK_MENU.filter((item) => item.vendorId === vendorId));
 }
 
 export async function listProducts(): Promise<Product[]> {
-  await ensureSeeded();
-  const snap = await getFirestoreDb().collection(COLLECTIONS.products).get();
-  return snap.docs
-    .map((doc) => {
-      const data = doc.data() as Doc;
-      return {
-        id: doc.id,
-        ...data,
-        image: typeof data.image === "string" ? data.image : null,
-      } as unknown as Product;
-    })
-    .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
+  return withQuotaFallback(async () => {
+    await ensureSeeded();
+    const snap = await getFirestoreDb().collection(COLLECTIONS.products).get();
+    return snap.docs
+      .map((doc) => {
+        const data = doc.data() as Doc;
+        return {
+          id: doc.id,
+          ...data,
+          image: typeof data.image === "string" ? data.image : null,
+        } as unknown as Product;
+      })
+      .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
+  }, FALLBACK_PRODUCTS);
 }
 
 export async function getProduct(id: string): Promise<Product | undefined> {
-  await ensureSeeded();
-  const snap = await getFirestoreDb().collection(COLLECTIONS.products).doc(id).get();
-  if (!snap.exists) return undefined;
-  const data = snap.data() as Doc;
-  return {
-    id: snap.id,
-    ...data,
-    image: typeof data.image === "string" ? data.image : null,
-  } as unknown as Product;
+  return withQuotaFallback(async () => {
+    await ensureSeeded();
+    const snap = await getFirestoreDb().collection(COLLECTIONS.products).doc(id).get();
+    if (!snap.exists) return undefined;
+    const data = snap.data() as Doc;
+    return {
+      id: snap.id,
+      ...data,
+      image: typeof data.image === "string" ? data.image : null,
+    } as unknown as Product;
+  }, FALLBACK_PRODUCTS.find((product) => product.id === id));
 }
 
 export async function listRiders(): Promise<Rider[]> {
-  await ensureSeeded();
-  const snap = await getFirestoreDb().collection(COLLECTIONS.riders).get();
-  return snap.docs
-    .map((doc) => ({ id: doc.id, ...(doc.data() as Doc) }) as unknown as Rider)
-    .sort((a, b) => a.createdAt - b.createdAt);
+  return withQuotaFallback(async () => {
+    await ensureSeeded();
+    const snap = await getFirestoreDb().collection(COLLECTIONS.riders).get();
+    return snap.docs
+      .map((doc) => ({ id: doc.id, ...(doc.data() as Doc) }) as unknown as Rider)
+      .sort((a, b) => a.createdAt - b.createdAt);
+  }, FALLBACK_RIDERS);
 }
 
 function statusWeight(status: string) {

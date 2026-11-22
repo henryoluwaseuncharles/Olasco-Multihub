@@ -8,13 +8,13 @@ const DEFAULT_SETTINGS = {
   foodVendorCatalogVersion: 4,
 };
 
-const FOOD_VENDORS = [
+export const FOOD_VENDORS = [
   { id: "v_alata_milk_honey", name: "Alata Milk and Honey", cuisine: "Local dishes", emoji: "🍲" },
   { id: "v_wa_wewo", name: "Wa Wewo", cuisine: "African & continental", emoji: "🍛" },
   { id: "v_item7go", name: "Item7go", cuisine: "Meals & shawarma", emoji: "🍽️" },
 ] as const;
 
-const ADDITIONAL_FOOD_VENDORS = [
+export const ADDITIONAL_FOOD_VENDORS = [
   { id: "v_kinora", name: "Kinora", cuisine: "Afro-American & homeland meals", emoji: "🍽️" },
   { id: "v_tito_gate", name: "Tito Gate", cuisine: "Bakery, meals & drinks", emoji: "🥐" },
   { id: "v_danjuma", name: "Danjuma", cuisine: "Bakery & drinks", emoji: "🥖" },
@@ -22,7 +22,7 @@ const ADDITIONAL_FOOD_VENDORS = [
   { id: "v_perozona", name: "Perozona", cuisine: "Pizza, burgers & meals", emoji: "🍕" },
 ] as const;
 
-const FOOD_MENU: { vendorId: string; name: string; price: number }[] = [
+export const FOOD_MENU: { vendorId: string; name: string; price: number }[] = [
   ...["Amala", "Semo", "Eba", "Fufu"].map((name) => ({
     vendorId: "v_alata_milk_honey",
     name,
@@ -83,7 +83,7 @@ const FOOD_MENU: { vendorId: string; name: string; price: number }[] = [
   { vendorId: "v_item7go", name: "Coleslaw", price: 500 },
 ];
 
-const ADDITIONAL_FOOD_MENU: { vendorId: string; name: string; price: number }[] = [
+export const ADDITIONAL_FOOD_MENU: { vendorId: string; name: string; price: number }[] = [
   { vendorId: "v_kinora", name: "Asun skewers with pineapple glaze", price: 3000 },
   { vendorId: "v_kinora", name: "Plantain boat", price: 2500 },
   { vendorId: "v_kinora", name: "Smash burgers", price: 3500 },
@@ -282,6 +282,24 @@ type SeedOrder = {
 
 const demoOrdersEnabled = () => process.env.OLASCO_SEED_DEMO !== "false";
 
+export const PRODUCT_SEED: [string, string, number, number, string, string][] = [
+  ["43\" Smart TV", "Smart TVs", 215000, 8, "📺", "Full HD smart television with built-in streaming apps."],
+  ["55\" Smart TV", "Smart TVs", 380000, 4, "📺", "4K UHD smart television with HDR and voice control."],
+  ["Double-door Fridge", "Fridges & Freezers", 420000, 3, "🧊", "Energy-efficient double-door refrigerator, 350L."],
+  ["Chest Freezer (250L)", "Fridges & Freezers", 260000, 5, "❄️", "Fast-freeze chest freezer with lock and basket."],
+  ["Washing Machine 7kg", "Washing Machines", 310000, 2, "🧺", "Front-load washer with 12 wash programmes."],
+  ["1.5HP Split AC", "Air Conditioners", 395000, 6, "🌬️", "Inverter split air conditioner with copper coils."],
+  ["Blender (1.5L)", "Others", 28000, 12, "🥤", "Strong 1.5L blender with grinding mill."],
+  ["Standing Fan 18\"", "Others", 42000, 9, "🌀", "Tall standing fan with adjustable speed."],
+];
+
+export const RIDER_SEED: [string, string, string, string][] = [
+  ["Tunde A.", "0801 000 0001", "Car", "available"],
+  ["Sola B.", "0801 000 0002", "Motorbike", "available"],
+  ["Kayode O.", "0801 000 0003", "Motorbike", "offline"],
+  ["Amaka N.", "0801 000 0004", "Tricycle", "busy"],
+];
+
 async function seedCatalogue(db: Firestore) {
   const batch = db.batch();
 
@@ -331,17 +349,7 @@ async function seedCatalogue(db: Firestore) {
   });
 
   const productIdByName = new Map<string, string>();
-  const products: [string, string, number, number, string, string][] = [
-    ["43\" Smart TV", "Smart TVs", 215000, 8, "📺", "Full HD smart television with built-in streaming apps."],
-    ["55\" Smart TV", "Smart TVs", 380000, 4, "📺", "4K UHD smart television with HDR and voice control."],
-    ["Double-door Fridge", "Fridges & Freezers", 420000, 3, "🧊", "Energy-efficient double-door refrigerator, 350L."],
-    ["Chest Freezer (250L)", "Fridges & Freezers", 260000, 5, "❄️", "Fast-freeze chest freezer with lock and basket."],
-    ["Washing Machine 7kg", "Washing Machines", 310000, 2, "🧺", "Front-load washer with 12 wash programmes."],
-    ["1.5HP Split AC", "Air Conditioners", 395000, 6, "🌬️", "Inverter split air conditioner with copper coils."],
-    ["Blender (1.5L)", "Others", 28000, 12, "🥤", "Strong 1.5L blender with grinding mill."],
-    ["Standing Fan 18\"", "Others", 42000, 9, "🌀", "Tall standing fan with adjustable speed."],
-  ];
-  products.forEach(([name, category, price, stock, emoji, description], index) => {
+  PRODUCT_SEED.forEach(([name, category, price, stock, emoji, description], index) => {
     const productId = newId("p");
     productIdByName.set(name, productId);
     batch.set(db.collection(COLLECTIONS.products).doc(productId), {
@@ -356,13 +364,7 @@ async function seedCatalogue(db: Firestore) {
   });
 
   const riderIdByName = new Map<string, string>();
-  const riders: [string, string, string, string][] = [
-    ["Tunde A.", "0801 000 0001", "Car", "available"],
-    ["Sola B.", "0801 000 0002", "Motorbike", "available"],
-    ["Kayode O.", "0801 000 0003", "Motorbike", "offline"],
-    ["Amaka N.", "0801 000 0004", "Tricycle", "busy"],
-  ];
-  for (const [name, phone, vehicle, status] of riders) {
+  for (const [name, phone, vehicle, status] of RIDER_SEED) {
     const riderId = newId("r");
     riderIdByName.set(name, riderId);
     batch.set(db.collection(COLLECTIONS.riders).doc(riderId), {
