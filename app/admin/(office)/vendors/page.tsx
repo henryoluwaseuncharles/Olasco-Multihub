@@ -61,10 +61,19 @@ export default async function AdminVendorsPage() {
                   <tr key={vendor.id}>
                     <td>
                       <div className="vendor-cell">
-                        <span className="vendor-cell-emoji">{vendor.emoji}</span>
+                        <div className="vendor-cell-thumb">
+                          {vendor.image ? (
+                            <img src={vendor.image} alt="" className="vendor-cell-image" />
+                          ) : (
+                            <div className="vendor-cell-emoji">{vendor.emoji}</div>
+                          )}
+                        </div>
                         <div>
                           <b>{vendor.name}</b>
                           <span>⭐ {vendor.rating.toFixed(1)}</span>
+                          <small className={vendor.image ? "image-state has-image" : "image-state"}>
+                            {vendor.image ? "Photo added" : "No photo"}
+                          </small>
                         </div>
                       </div>
                     </td>

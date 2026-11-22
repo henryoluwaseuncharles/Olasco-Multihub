@@ -3509,15 +3509,43 @@ a.vendor-card:hover {
   gap: 10px;
 }
 
+.vendor-cell-thumb {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--brand-soft);
+}
+
+.vendor-cell-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .vendor-cell-emoji {
   display: grid;
   place-items: center;
   width: 38px;
   height: 38px;
   border-radius: 9px;
-  background: linear-gradient(145deg, #fff7d6, #ffedb0);
+  background: linear-gradient(145deg, #ffffff, var(--brand-soft));
   font-size: 19px;
   flex-shrink: 0;
+}
+
+.image-state {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.image-state.has-image {
+  color: var(--brand);
 }
 
 .admin-catalog-image {
