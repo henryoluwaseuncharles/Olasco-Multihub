@@ -4176,6 +4176,20 @@ a.vendor-card:hover {
   color: var(--muted);
 }
 
+.admin-lock-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 11px 12px;
+  border: 1px solid #bfe3cb;
+  border-radius: 10px;
+  background: var(--green-soft);
+  color: #0c5a2c;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
 .admin-pin-hint {
   margin-top: 12px;
   font-size: 10.5px;
