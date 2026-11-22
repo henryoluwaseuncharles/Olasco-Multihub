@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { MAX_CATALOG_IMAGE_BYTES } from "@/lib/image";
 import { COLLECTIONS, getFirestoreDb, newId, SETTINGS_DOC } from "@/lib/firebase";
-import { resetDemoData } from "@/lib/seed";
+import { clearAllOrders } from "@/lib/seed";
 import { isFinal, nextStatus, type OrderType, type Settings } from "@/lib/types";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -424,9 +424,9 @@ export async function saveSettings(
   return ok();
 }
 
-export async function resetDemo(): Promise<Result> {
+export async function clearOrders(): Promise<Result> {
   await requireAdmin();
-  await resetDemoData();
+  await clearAllOrders();
   refresh();
   return ok();
 }

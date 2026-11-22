@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Icon } from "@/components/Icon";
 import { ActionButton } from "./ActionButton";
-import { resetDemo, saveSettings } from "@/app/actions/admin";
+import { clearOrders, saveSettings } from "@/app/actions/admin";
 import type { Settings } from "@/lib/types";
 
 export function SettingsForm({ settings }: { settings: Settings }) {
@@ -104,20 +104,20 @@ export function SettingsForm({ settings }: { settings: Settings }) {
       <section className="admin-card danger-card">
         <div className="admin-card-head">
           <div>
-            <h2>Demo data</h2>
-            <p>Clear orders and put the sample orders back</p>
+            <h2>Start fresh</h2>
+            <p>Clear all orders so the dashboard starts from zero</p>
           </div>
         </div>
         <p className="danger-copy">
-          This removes every order and customer order history. The catalogue, menus, riders
-          and settings stay intact.
+          This removes every order and customer order history, including riders currently
+          assigned to orders. The catalogue, menus, riders and settings stay intact.
         </p>
         <ActionButton
-          action={resetDemo}
-          confirm="Reset demo data? All orders will be deleted and the sample orders restored."
+          action={clearOrders}
+          confirm="Clear all orders? The dashboard, customers and rider job counts will reset to zero. This cannot be undone."
           className="btn btn-danger-ghost btn-sm"
         >
-          Reset demo data
+          Clear all orders
         </ActionButton>
       </section>
     </form>

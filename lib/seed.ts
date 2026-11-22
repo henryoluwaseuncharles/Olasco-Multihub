@@ -749,27 +749,12 @@ export function ensureSeeded(): Promise<void> {
   return seedPromise;
 }
 
-/** Wipes demo/transaction data but keeps the catalogue and settings. */
-export async function resetDemoData() {
+/** Clears every order so the dashboard starts from zero. Keeps the catalogue,
+ *  riders and settings. Sample orders are never restored. */
+export async function clearAllOrders() {
   const db = getFirestoreDb();
   const orders = await db.collection(COLLECTIONS.orders).get();
   const batch = db.batch();
   for (const doc of orders.docs) batch.delete(doc.ref);
   await batch.commit();
-
-  const [menus, products, riders] = await Promise.all([
-    db.collection(COLLECTIONS.menuItems).get(),
-    db.collection(COLLECTIONS.products).get(),
-    db.collection(COLLECTIONS.riders).get(),
-  ]);
-  const refs = {
-    menuIdByName: new Map<string, string>(),
-    productIdByName: new Map<string, string>(),
-    riderIdByName: new Map<string, string>(),
-  };
-  for (const doc of menus.docs) refs.menuIdByName.set(doc.get("name"), doc.id);
-  for (const doc of products.docs) refs.productIdByName.set(doc.get("name"), doc.id);
-  for (const doc of riders.docs) refs.riderIdByName.set(doc.get("name"), doc.id);
-
-  if (demoOrdersEnabled()) await seedOrders(db, refs);
 }
