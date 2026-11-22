@@ -57,6 +57,21 @@ export function SettingsForm({ settings }: { settings: Settings }) {
               onChange={(event) => update("businessAddress", event.target.value)}
             />
           </div>
+          <div className="field">
+            <label htmlFor="s-appDownloadUrl">App download link</label>
+            <input
+              id="s-appDownloadUrl"
+              className="input"
+              type="url"
+              placeholder="https://…/olasco.apk"
+              value={values.appDownloadUrl}
+              onChange={(event) => update("appDownloadUrl", event.target.value)}
+            />
+            <span className="hint">
+              Direct link to the app file. The customer app's Download button opens it immediately; leave blank to
+              download a web-app shortcut instead.
+            </span>
+          </div>
         </section>
 
         <section className="admin-card">

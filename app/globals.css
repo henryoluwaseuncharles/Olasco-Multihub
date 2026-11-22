@@ -1,17 +1,17 @@
-/* ============================================================
+﻿/* ============================================================
    Olasco Multi Hub — design system
-   Brand: yellow #FFC400 / ink #0F0F0C
+   Brand: green #127A3C / white #FFFFFF
    ============================================================ */
 
 :root {
-  --brand: #ffc400;
-  --brand-soft: #fff3c4;
-  --brand-deep: #e0aa00;
+  --brand: #127a3c;
+  --brand-soft: #dff3e5;
+  --brand-deep: #0b5a2b;
   --ink: #0f0f0c;
   --ink-2: #1b1b16;
   --ink-3: #2a2a22;
-  --paper: #f7f5ee;
-  --paper-2: #f0ede3;
+  --paper: #ffffff;
+  --paper-2: #f1f6f2;
   --card: #ffffff;
   --line: #e9e5d9;
   --line-strong: #d9d3c2;
@@ -159,7 +159,7 @@ svg {
 }
 
 .btn-primary:hover {
-  background: #ffcf26;
+  background: #1a9a4c;
 }
 
 .btn-dark {
@@ -318,7 +318,7 @@ svg {
 .input:focus {
   outline: none;
   border-color: var(--ink);
-  box-shadow: 0 0 0 3px rgba(255, 196, 0, 0.22);
+  box-shadow: 0 0 0 3px rgba(18, 122, 60, 0.22);
 }
 
 .input:disabled {
@@ -544,7 +544,7 @@ textarea.input {
 .customer-stage {
   min-height: 100dvh;
   background:
-    radial-gradient(circle at 15% 10%, rgba(255, 196, 0, 0.08), transparent 40%),
+    radial-gradient(circle at 15% 10%, rgba(18, 122, 60, 0.08), transparent 40%),
     radial-gradient(circle at 85% 80%, rgba(32, 80, 200, 0.06), transparent 45%),
     #26251f;
   display: flex;
@@ -654,9 +654,9 @@ textarea.input {
   border-radius: 0 0 30px 30px;
   color: #fff;
   background:
-    radial-gradient(120% 90% at 105% -10%, rgba(255, 196, 0, 0.22), transparent 55%),
-    radial-gradient(80% 80% at -10% 110%, rgba(255, 196, 0, 0.08), transparent 60%),
-    linear-gradient(155deg, #14140f 0%, #1b1b14 55%, #10100c 100%);
+    radial-gradient(120% 90% at 105% -10%, rgba(255, 255, 255, 0.16), transparent 55%),
+    radial-gradient(80% 80% at -10% 110%, rgba(255, 255, 255, 0.06), transparent 60%),
+    linear-gradient(155deg, #0b5a2b 0%, #127a3c 55%, #0c4b26 100%);
 }
 
 .hero-bar {
@@ -668,16 +668,16 @@ textarea.input {
 
 .install-app-button {
   padding: 8px 12px;
-  border: 1px solid rgba(255, 196, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.7);
   border-radius: 999px;
-  color: var(--brand);
+  color: #ffffff;
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }
 
 .install-app-button:hover {
-  background: rgba(255, 196, 0, 0.12);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .install-app-error {
@@ -729,7 +729,7 @@ textarea.input {
 }
 
 .brand span {
-  color: var(--brand);
+  color: #ffffff;
 }
 
 .hero-signin {
@@ -745,7 +745,7 @@ textarea.input {
   font-size: 15px;
   font-style: italic;
   font-weight: 600;
-  color: var(--brand);
+  color: #d9f5e2;
 }
 
 .hero-title {
@@ -758,7 +758,7 @@ textarea.input {
 .hero-sub {
   margin-top: 3px;
   font-size: 14px;
-  color: #b9b5a6;
+  color: rgba(255, 255, 255, 0.8);
 }
 
 .hero-badges {
@@ -778,11 +778,11 @@ textarea.input {
   border: 1px solid rgba(255, 255, 255, 0.08);
   font-size: 10.5px;
   font-weight: 600;
-  color: #e7e4d8;
+  color: #ffffff;
 }
 
 .hero-badges svg {
-  color: var(--brand);
+  color: #ffffff;
 }
 
 .active-order {
@@ -790,7 +790,7 @@ textarea.input {
   padding: 15px 16px;
   border-radius: 18px;
   color: var(--ink);
-  background: linear-gradient(135deg, #ffd949 0%, var(--brand) 55%, #f5b800 100%);
+  background: linear-gradient(135deg, #2ea85a 0%, var(--brand) 55%, #0b5a2b 100%);
   box-shadow: 0 10px 24px rgba(214, 160, 0, 0.28);
 }
 
@@ -1143,8 +1143,8 @@ a.vendor-card:hover {
   border-radius: 18px;
   color: #fff;
   background:
-    radial-gradient(90% 120% at 100% 0%, rgba(255, 196, 0, 0.18), transparent 60%),
-    linear-gradient(150deg, #191913, #10100c);
+    radial-gradient(90% 120% at 100% 0%, rgba(255, 255, 255, 0.12), transparent 60%),
+    linear-gradient(150deg, #0b5a2b, #0c4b26);
 }
 
 .drive-kicker {
@@ -1152,7 +1152,7 @@ a.vendor-card:hover {
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--brand);
+  color: #d9f5e2;
 }
 
 .drive-banner h3 {
@@ -1297,7 +1297,7 @@ a.vendor-card:hover {
   margin-bottom: 4px;
   color: #fff;
   background:
-    radial-gradient(80% 100% at 100% 0%, rgba(255, 196, 0, 0.12), transparent 60%),
+    radial-gradient(80% 100% at 100% 0%, rgba(18, 122, 60, 0.12), transparent 60%),
     linear-gradient(160deg, #16160f, #232318);
   border-radius: 0 0 24px 24px;
 }
@@ -1497,7 +1497,7 @@ a.vendor-card:hover {
   padding: 10px 12px;
   border-radius: 16px;
   color: var(--ink);
-  background: linear-gradient(135deg, #ffd949, var(--brand));
+  background: linear-gradient(135deg, #2ea85a, var(--brand));
   box-shadow: 0 10px 26px rgba(214, 160, 0, 0.3);
 }
 
@@ -1824,7 +1824,7 @@ a.vendor-card:hover {
 .pay-option.is-on {
   border-color: var(--ink);
   background: #fffbeb;
-  box-shadow: 0 0 0 2px rgba(255, 196, 0, 0.35);
+  box-shadow: 0 0 0 2px rgba(18, 122, 60, 0.35);
 }
 
 .pay-radio {
@@ -1925,7 +1925,7 @@ a.vendor-card:hover {
 .size-card.is-on {
   border-color: var(--ink);
   background: #fffbeb;
-  box-shadow: 0 0 0 2px rgba(255, 196, 0, 0.35);
+  box-shadow: 0 0 0 2px rgba(18, 122, 60, 0.35);
 }
 
 .size-card b {
@@ -2390,7 +2390,7 @@ a.vendor-card:hover {
 .track-progress-fill {
   height: 100%;
   border-radius: 99px;
-  background: linear-gradient(90deg, var(--brand), #ffdd6b);
+  background: linear-gradient(90deg, var(--brand), #57c07f);
   transition: width 0.5s ease;
 }
 
@@ -2485,7 +2485,7 @@ a.vendor-card:hover {
 .timeline li.is-now .timeline-dot {
   border-color: var(--brand-deep);
   background: var(--brand);
-  box-shadow: 0 0 0 4px rgba(255, 196, 0, 0.25);
+  box-shadow: 0 0 0 4px rgba(18, 122, 60, 0.25);
 }
 
 .timeline li.is-now b {
@@ -2509,7 +2509,7 @@ a.vendor-card:hover {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: rgba(255, 196, 0, 0.16);
+  background: rgba(18, 122, 60, 0.16);
   color: var(--brand);
   flex-shrink: 0;
 }
@@ -2922,7 +2922,7 @@ a.vendor-card:hover {
 .skeleton-block {
   height: 120px;
   border-radius: 16px;
-  background: linear-gradient(90deg, #eeeade, #f7f5ee, #eeeade);
+  background: linear-gradient(90deg, #eef2ee, #f8faf8, #eef2ee);
   background-size: 200% 100%;
   animation: shimmer 1.2s infinite;
 }
@@ -3031,8 +3031,8 @@ a.vendor-card:hover {
 }
 
 .admin-nav-item.is-active {
-  background: rgba(255, 196, 0, 0.12);
-  color: var(--brand);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
   font-weight: 700;
 }
 
@@ -3136,7 +3136,7 @@ a.vendor-card:hover {
 
 .admin-stat.tone-brand {
   --tone: var(--brand);
-  --tone-soft: #fff3c4;
+  --tone-soft: #dff3e5;
 }
 .admin-stat.tone-blue {
   --tone: var(--blue);
@@ -3865,7 +3865,7 @@ a.vendor-card:hover {
 .status-track-step.is-now .status-track-dot {
   background: var(--brand);
   border-color: var(--brand-deep);
-  box-shadow: 0 0 0 3px rgba(255, 196, 0, 0.22);
+  box-shadow: 0 0 0 3px rgba(18, 122, 60, 0.22);
 }
 
 .status-track-step.is-cancelled {
@@ -4131,8 +4131,8 @@ a.vendor-card:hover {
   min-height: 100dvh;
   padding: 24px 16px;
   background:
-    radial-gradient(90% 70% at 80% 0%, rgba(255, 196, 0, 0.14), transparent 55%),
-    radial-gradient(60% 60% at 0% 100%, rgba(255, 196, 0, 0.07), transparent 60%),
+    radial-gradient(90% 70% at 80% 0%, rgba(18, 122, 60, 0.14), transparent 55%),
+    radial-gradient(60% 60% at 0% 100%, rgba(18, 122, 60, 0.07), transparent 60%),
     #12120e;
 }
 

@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0e0e0c",
+  themeColor: "#127a3c",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

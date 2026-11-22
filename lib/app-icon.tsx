@@ -10,7 +10,7 @@ export function createAppIcon(size: number) {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: "#0f0f0c",
+          backgroundColor: "#ffffff",
         }}
       >
         <div
@@ -21,8 +21,8 @@ export function createAppIcon(size: number) {
             alignItems: "center",
             justifyContent: "center",
             borderRadius: "28%",
-            backgroundColor: "#ffc400",
-            color: "#0f0f0c",
+            backgroundColor: "#127a3c",
+            color: "#ffffff",
             fontSize: size * 0.53,
             fontWeight: 900,
           }}

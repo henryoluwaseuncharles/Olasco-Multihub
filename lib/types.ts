@@ -123,6 +123,7 @@ export type Rider = {
 export type Settings = {
   whatsapp: string;
   businessAddress: string;
+  appDownloadUrl: string;
   adminPin: string;
 };
 

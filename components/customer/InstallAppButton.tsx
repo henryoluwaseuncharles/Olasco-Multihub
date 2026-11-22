@@ -1,101 +1,66 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { PublicSettings } from "@/lib/types";
 
-type InstallPromptEvent = Event & {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-};
+const APP_URL = "https://olascomultihub.vercel.app/";
 
-// Keep the prompt outside React state so it survives route changes that
-// remount this button before the user taps it.
-let deferredPrompt: InstallPromptEvent | null = null;
+function startDownload(url: string, filename: string) {
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.rel = "noopener";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
 
-export function InstallAppButton() {
+export function InstallAppButton({ settings }: { settings: PublicSettings }) {
   const [isInstalled, setIsInstalled] = useState(false);
-  const [isIOS, setIsIOS] = useState(false);
-  const [showInstructions, setShowInstructions] = useState(false);
-  const [error, setError] = useState("");
 
   useEffect(() => {
-    setIsIOS(/iphone|ipad|ipod/i.test(navigator.userAgent));
-    setIsInstalled(
-      window.matchMedia("(display-mode: standalone)").matches ||
-        ("standalone" in navigator && navigator.standalone === true),
-    );
-
-    const handleInstallPrompt = (event: Event) => {
-      event.preventDefault();
-      deferredPrompt = event as InstallPromptEvent;
-    };
-    const handleInstalled = () => {
-      deferredPrompt = null;
-      setIsInstalled(true);
-    };
-
-    window.addEventListener("beforeinstallprompt", handleInstallPrompt);
-    window.addEventListener("appinstalled", handleInstalled);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", handleInstallPrompt);
-      window.removeEventListener("appinstalled", handleInstalled);
-    };
+    const checkInstalled = () =>
+      setIsInstalled(
+        window.matchMedia("(display-mode: standalone)").matches ||
+          ("standalone" in navigator && navigator.standalone === true),
+      );
+    checkInstalled();
+    window.addEventListener("appinstalled", checkInstalled);
+    return () => window.removeEventListener("appinstalled", checkInstalled);
   }, []);
 
-  const install = async () => {
-    setError("");
-    const prompt = deferredPrompt;
-    if (!prompt) {
-      // Browsers without a native install prompt (notably iOS Safari) can only
-      // install through their own menu.
-      setShowInstructions(true);
+  const download = () => {
+    const url = settings.appDownloadUrl?.trim();
+    if (url) {
+      startDownload(url, "Olasco-Multi-Hub.apk");
       return;
     }
 
-    try {
-      await prompt.prompt();
-      const { outcome } = await prompt.userChoice;
-      if (outcome === "accepted") {
-        deferredPrompt = null;
-        setIsInstalled(true);
-      }
-    } catch {
-      setError("The install prompt could not be opened. Try your browser's Install app option.");
-    }
+    // No app file configured yet: download a small shortcut that opens the
+    // web app. This still starts immediately, with no prompt or dialog.
+    const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="refresh" content="0;url=${APP_URL}">
+<link rel="manifest" href="${APP_URL}manifest.webmanifest">
+<title>Olasco Multi Hub</title>
+</head>
+<body style="font-family:Arial,sans-serif;padding:24px;color:#127a3c">
+Opening Olasco Multi Hub… <a href="${APP_URL}">Tap here if it doesn't open</a>
+</body>
+</html>`;
+    const objectUrl = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+    startDownload(objectUrl, "Olasco-Multi-Hub.html");
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
   };
 
   if (isInstalled) return null;
 
   return (
-    <>
-      <button type="button" className="install-app-button" onClick={install}>
-        Download app
-      </button>
-      {error ? <span className="install-app-error" role="status">{error}</span> : null}
-      {showInstructions ? (
-        <div className="install-dialog-backdrop" onClick={() => setShowInstructions(false)}>
-          <section
-            className="install-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="install-dialog-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <h2 id="install-dialog-title">Install Olasco Multi Hub</h2>
-            {isIOS ? (
-              <p>
-                In Safari, tap <b>Share</b>, then choose <b>Add to Home Screen</b>.
-              </p>
-            ) : (
-              <p>
-                Open your browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>.
-              </p>
-            )}
-            <button type="button" className="btn btn-primary" onClick={() => setShowInstructions(false)}>
-              Got it
-            </button>
-          </section>
-        </div>
-      ) : null}
-    </>
+    <button type="button" className="install-app-button" onClick={download}>
+      Download app
+    </button>
   );
 }
