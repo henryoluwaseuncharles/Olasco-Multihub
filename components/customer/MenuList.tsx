@@ -4,35 +4,26 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { createCartOrderListId, useCart } from "./CartProvider";
+import { useCart } from "./CartProvider";
 import { naira } from "@/lib/format";
 import type { MenuItem, Vendor } from "@/lib/types";
 
 export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] }) {
-  const { add, ready, cart, countOf } = useCart();
+  const { add, cart, countOf } = useCart();
   const searchParams = useSearchParams();
   const requestedListId = searchParams.get("orderList");
-  const [listSelection, setListSelection] = useState<{ vendorId: string; listId: string } | null>(null);
   const [draftItems, setDraftItems] = useState<Record<string, { item: MenuItem; qty: number }>>({});
-  const selectedListId = listSelection?.vendorId === vendor.id ? listSelection.listId : null;
-  const vendorOrderLists =
-    cart?.vendors.find((group) => group.vendorId === vendor.id)?.orderLists ?? [];
-  const requestedListExists = vendorOrderLists.some((list) => list.id === requestedListId);
-  const activeListId =
-    selectedListId ??
-    (requestedListExists ? requestedListId : null);
 
   useEffect(() => {
     setDraftItems({});
   }, [vendor.id]);
 
-  useEffect(() => {
-    if (!ready) return;
-    if (selectedListId) return;
-    const target =
-      requestedListExists && requestedListId ? requestedListId : createCartOrderListId();
-    setListSelection({ vendorId: vendor.id, listId: target });
-  }, [ready, requestedListExists, requestedListId, selectedListId, vendor.id]);
+  // "Add more" in the cart links here with a list id so new picks join that list.
+  const vendorLists = cart?.vendors.find((group) => group.vendorId === vendor.id)?.orderLists ?? [];
+  const targetListId =
+    requestedListId && vendorLists.some((list) => list.id === requestedListId)
+      ? requestedListId
+      : undefined;
 
   const vendorCount = countOf(vendor.id);
   const draftCount = Object.values(draftItems).reduce((sum, entry) => sum + entry.qty, 0);
@@ -56,15 +47,13 @@ export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] 
   const addDraftToCart = () => {
     if (draftCount === 0) return;
 
-    const listId = activeListId ?? createCartOrderListId();
     for (const { item, qty } of Object.values(draftItems)) {
       for (let count = 0; count < qty; count += 1) {
-        add(vendor, item, listId);
+        add(vendor, item, targetListId);
       }
     }
 
     setDraftItems({});
-    setListSelection({ vendorId: vendor.id, listId: createCartOrderListId() });
   };
 
   return (
@@ -102,41 +91,6 @@ export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] 
             <Icon name="cart" size={17} />
             You also have items from <b>{otherVendors.map((group) => group.vendorName).join(", ")}</b>. Each
             restaurant is checked out separately.
-          </div>
-        ) : null}
-
-        {vendor.isOpen ? (
-          <div className="order-list-selector">
-            <label htmlFor="active-order-list">Add meals to</label>
-            <select
-              className="input"
-              id="active-order-list"
-              value={activeListId ?? ""}
-              onChange={(event) => {
-                const listId = event.target.value;
-                setListSelection(listId ? { vendorId: vendor.id, listId } : null);
-              }}
-            >
-              {!activeListId ? <option value="" disabled>Start a new order list</option> : null}
-              {vendorOrderLists.map((list, index) => (
-                <option key={list.id} value={list.id}>
-                  Order list {index + 1} ({list.items.length} items)
-                </option>
-              ))}
-              {activeListId && !vendorOrderLists.some((list) => list.id === activeListId) ? (
-                <option value={activeListId}>New order list</option>
-              ) : null}
-            </select>
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() =>
-                setListSelection({ vendorId: vendor.id, listId: createCartOrderListId() })
-              }
-            >
-              + New list
-            </button>
-            <small>Items in different lists stay separate for the restaurant and rider.</small>
           </div>
         ) : null}
 

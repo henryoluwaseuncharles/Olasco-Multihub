@@ -1742,33 +1742,6 @@ a.vendor-card:hover {
   font-weight: 800;
 }
 
-.order-list-selector {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 8px;
-  padding: 12px;
-  margin-bottom: 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.72);
-}
-
-.order-list-selector label,
-.order-list-selector small {
-  grid-column: 1 / -1;
-}
-
-.order-list-selector label {
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.order-list-selector small {
-  color: var(--muted);
-  font-size: 11px;
-}
-
 .cart-order-list {
   padding: 12px 0;
   border-top: 1px solid var(--line);
