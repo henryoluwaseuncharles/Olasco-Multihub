@@ -32,7 +32,7 @@ export default async function AdminVendorsPage() {
         </div>
         <div>
           <b>{open}</b>
-          <span>Open now</span>
+          <span>Switched on</span>
         </div>
         <div>
           <b>{totalItems}</b>
@@ -86,9 +86,13 @@ export default async function AdminVendorsPage() {
                     <td>
                       <ActionButton
                         action={toggleVendor.bind(null, vendor.id)}
-                        className={`status-toggle ${vendor.isOpen ? "is-open" : "is-closed"}`}
+                        className={`vendor-switch ${vendor.isOpen ? "is-on" : "is-off"}`}
+                        title={vendor.isOpen ? `Turn ${vendor.name} off` : `Turn ${vendor.name} on`}
                       >
-                        {vendor.isOpen ? "Open" : "Closed"}
+                        <span className="vendor-switch-track">
+                          <span className="vendor-switch-knob" />
+                        </span>
+                        <span className="vendor-switch-label">{vendor.isOpen ? "ON" : "OFF"}</span>
                       </ActionButton>
                     </td>
                     <td>
@@ -116,7 +120,8 @@ export default async function AdminVendorsPage() {
       </section>
 
       <p className="admin-footnote">
-        Tip: closing a restaurant greys it out in the customer app immediately.
+        Tip: switch a restaurant OFF to hide it from the customer app immediately. Switch it back ON
+        when it is available again.
       </p>
     </div>
   );
