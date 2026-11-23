@@ -144,13 +144,19 @@ export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] 
         </div>
       </div>
 
-      {draftCount > 0 || vendorCount > 0 ? (
+      {vendor.isOpen ? (
         <div className="menu-add-bar">
-          {draftCount > 0 ? (
-            <button type="button" className="btn btn-primary btn-lg" onClick={addDraftToCart}>
-              Add to cart · {draftCount} {draftCount === 1 ? "item" : "items"} · {naira(draftSubtotal)}
-            </button>
-          ) : null}
+          <button
+            type="button"
+            className="btn btn-primary btn-lg"
+            onClick={addDraftToCart}
+            disabled={draftCount === 0}
+          >
+            <Icon name="cart" size={16} /> Add to cart
+            {draftCount > 0
+              ? ` · ${draftCount} ${draftCount === 1 ? "item" : "items"} · ${naira(draftSubtotal)}`
+              : ""}
+          </button>
           {vendorCount > 0 ? (
             <Link href="/cart" className="menu-add-cart-link">
               View cart <Icon name="chevron-right" size={16} />
