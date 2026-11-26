@@ -25,8 +25,9 @@ function validateCatalogImage(value: unknown) {
   const image = text(value) || null;
   if (!image?.startsWith("data:")) return { ok: true as const, image };
 
-  const match = /^data:image\/webp;base64,([A-Za-z0-9+/]+={0,2})$/.exec(image);
-  if (!match) return { ok: false as const, error: "Choose a valid compressed WebP image." };
+  // WebP is preferred; JPEG is accepted for browsers that cannot encode WebP.
+  const match = /^data:image\/(?:webp|jpeg);base64,([A-Za-z0-9+/]+={0,2})$/.exec(image);
+  if (!match) return { ok: false as const, error: "Choose a valid compressed image." };
 
   const payload = match[1];
   const padding = payload.endsWith("==") ? 2 : payload.endsWith("=") ? 1 : 0;

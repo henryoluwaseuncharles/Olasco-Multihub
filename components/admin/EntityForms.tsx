@@ -23,60 +23,64 @@ async function compressAdminImage(
     return { ok: false, error: "Original images must be 4 MB or smaller." };
   }
 
-  let bitmap: ImageBitmap;
+  const objectUrl = URL.createObjectURL(file);
   try {
-    bitmap = await createImageBitmap(file);
-  } catch {
-    return { ok: false, error: "This image could not be opened. Choose another image and try again." };
-  }
+    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const element = new Image();
+      element.onload = () => resolve(element);
+      element.onerror = () => reject(new Error("decode failed"));
+      element.src = objectUrl;
+    });
 
-  const canvas = document.createElement("canvas");
-  const context = canvas.getContext("2d");
-  if (!context) {
-    bitmap.close();
-    return { ok: false, error: "This browser could not prepare the image. Try another browser." };
-  }
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    if (!context) {
+      return { ok: false, error: "This browser could not prepare the image. Try another browser." };
+    }
 
-  try {
-    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-    let width = Math.max(1, Math.round(bitmap.width * scale));
-    let height = Math.max(1, Math.round(bitmap.height * scale));
+    const scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
+    let width = Math.max(1, Math.round(image.naturalWidth * scale));
+    let height = Math.max(1, Math.round(image.naturalHeight * scale));
 
-    for (let attempt = 0; attempt < 8; attempt += 1) {
+    const encode = (mime: string, quality: number): string | null => {
+      try {
+        const data = canvas.toDataURL(mime, quality);
+        return data.startsWith(`data:${mime};base64,`) ? data : null;
+      } catch {
+        return null;
+      }
+    };
+    const byteLength = (dataUrl: string) =>
+      Math.floor(((dataUrl.length - dataUrl.indexOf(",") - 1) * 3) / 4);
+
+    for (let attempt = 0; attempt < 12; attempt += 1) {
       canvas.width = width;
       canvas.height = height;
-      context.drawImage(bitmap, 0, 0, width, height);
-      const quality = Math.max(0.35, 0.82 - attempt * 0.08);
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, "image/webp", quality),
-      );
-      if (!blob || blob.type !== "image/webp") {
-        return { ok: false, error: "This browser could not compress the image to WebP." };
-      }
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, width, height);
+      context.drawImage(image, 0, 0, width, height);
 
-      if (blob.size <= MAX_CATALOG_IMAGE_BYTES) {
-        const dataUrl = await new Promise<string | null>((resolve) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
-          reader.onerror = () => resolve(null);
-          reader.readAsDataURL(blob);
-        });
-        if (!dataUrl) {
-          return { ok: false, error: "The image could not be prepared. Please try again." };
-        }
+      const quality = Math.max(0.4, 0.82 - attempt * 0.04);
+      // Some browsers decode WebP but cannot encode it, so fall back to JPEG.
+      const dataUrl =
+        encode("image/webp", quality) ?? encode("image/jpeg", quality);
+      if (!dataUrl) {
+        return { ok: false, error: "This browser could not compress the image. Try JPG or PNG instead." };
+      }
+      if (byteLength(dataUrl) <= MAX_CATALOG_IMAGE_BYTES) {
         return { ok: true, dataUrl };
       }
 
-      width = Math.max(1, Math.floor(width * 0.8));
-      height = Math.max(1, Math.floor(height * 0.8));
+      width = Math.max(1, Math.floor(width * 0.82));
+      height = Math.max(1, Math.floor(height * 0.82));
     }
-  } catch {
-    return { ok: false, error: "The image could not be compressed. Choose another image and try again." };
-  } finally {
-    bitmap.close();
-  }
 
-  return { ok: false, error: "This image is too detailed to fit. Choose a smaller image." };
+    return { ok: false, error: "This image is too detailed to fit. Choose a smaller image." };
+  } catch {
+    return { ok: false, error: "This image could not be opened. Choose another image and try again." };
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
 }
 
 function FormError({ message }: { message: string }) {
@@ -174,7 +178,7 @@ export function VendorFormButton({ vendor }: { vendor?: Vendor }) {
                 </label>
               </>
             ) : null}
-            <span className="hint">JPG, PNG, or WebP up to 4 MB. Stored as WebP, maximum 500 KB.</span>
+            <span className="hint">JPG, PNG, or WebP up to 4 MB. Resized and compressed automatically.</span>
           </div>
           <FormError message={error} />
           <div className="modal-actions">
@@ -343,7 +347,7 @@ export function ProductFormButton({ product }: { product?: Product }) {
                 </label>
               </>
             ) : null}
-            <span className="hint">JPG, PNG, or WebP up to 4 MB. Stored as WebP, maximum 500 KB.</span>
+            <span className="hint">JPG, PNG, or WebP up to 4 MB. Resized and compressed automatically.</span>
           </div>
           <div className="field-row">
             <div className="field">
