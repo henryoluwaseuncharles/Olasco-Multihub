@@ -25,8 +25,8 @@ function validateCatalogImage(value: unknown) {
   const image = text(value) || null;
   if (!image?.startsWith("data:")) return { ok: true as const, image };
 
-  // WebP is preferred; JPEG is accepted for browsers that cannot encode WebP.
-  const match = /^data:image\/(?:webp|jpeg);base64,([A-Za-z0-9+/]+={0,2})$/.exec(image);
+  // WebP is preferred; JPEG/PNG cover browsers with no WebP encoder.
+  const match = /^data:image\/(?:webp|jpeg|png);base64,([A-Za-z0-9+/]+={0,2})$/.exec(image);
   if (!match) return { ok: false as const, error: "Choose a valid compressed image." };
 
   const payload = match[1];

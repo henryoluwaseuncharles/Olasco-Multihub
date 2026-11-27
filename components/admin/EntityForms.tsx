@@ -16,11 +16,23 @@ import type { MenuItem, Product, Rider, Vendor } from "@/lib/types";
 async function compressAdminImage(
   file: File,
 ): Promise<{ ok: true; dataUrl: string } | { ok: false; error: string }> {
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-    return { ok: false, error: "Choose a JPG, PNG, or WebP image." };
+  if (
+    ![
+      "image/jpeg",
+      "image/jpg",
+      "image/png",
+      "image/webp",
+      "image/heic",
+      "image/heif",
+    ].includes(file.type)
+  ) {
+    return {
+      ok: false,
+      error: "Choose a JPG, PNG, WebP, or iPhone HEIC image.",
+    };
   }
   if (file.size > MAX_SOURCE_IMAGE_BYTES) {
-    return { ok: false, error: "Original images must be 4 MB or smaller." };
+    return { ok: false, error: "Original images must be 12 MB or smaller." };
   }
 
   const objectUrl = URL.createObjectURL(file);
@@ -42,7 +54,7 @@ async function compressAdminImage(
     let width = Math.max(1, Math.round(image.naturalWidth * scale));
     let height = Math.max(1, Math.round(image.naturalHeight * scale));
 
-    const encode = (mime: string, quality: number): string | null => {
+    const encode = (mime: string, quality?: number): string | null => {
       try {
         const data = canvas.toDataURL(mime, quality);
         return data.startsWith(`data:${mime};base64,`) ? data : null;
@@ -61,11 +73,18 @@ async function compressAdminImage(
       context.drawImage(image, 0, 0, width, height);
 
       const quality = Math.max(0.4, 0.82 - attempt * 0.04);
-      // Some browsers decode WebP but cannot encode it, so fall back to JPEG.
+      // WebP is preferred; JPEG covers browsers that cannot encode WebP;
+      // PNG is a last resort so no browser is left with no usable format.
       const dataUrl =
-        encode("image/webp", quality) ?? encode("image/jpeg", quality);
+        encode("image/webp", quality) ??
+        encode("image/jpeg", quality) ??
+        encode("image/png");
       if (!dataUrl) {
-        return { ok: false, error: "This browser could not compress the image. Try JPG or PNG instead." };
+        return {
+          ok: false,
+          error:
+            "This image could not be compressed. Try a JPG or PNG photo instead.",
+        };
       }
       if (byteLength(dataUrl) <= MAX_CATALOG_IMAGE_BYTES) {
         return { ok: true, dataUrl };
@@ -169,7 +188,7 @@ export function VendorFormButton({ vendor }: { vendor?: Vendor }) {
           </div>
           <div className="field">
             <label htmlFor="v-image">Restaurant image</label>
-            <input id="v-image" name="imageFile" className="input" type="file" accept="image/jpeg,image/png,image/webp" />
+            <input id="v-image" name="imageFile" className="input" type="file" accept="image/jpeg,image/jpg,image/png,image/webp,image/heic,image/heif" />
             {vendor?.image ? (
               <>
                 <img src={vendor.image} alt={`${vendor.name} current`} className="admin-image-preview" />
@@ -178,7 +197,7 @@ export function VendorFormButton({ vendor }: { vendor?: Vendor }) {
                 </label>
               </>
             ) : null}
-            <span className="hint">JPG, PNG, or WebP up to 4 MB. Resized and compressed automatically.</span>
+            <span className="hint">JPG, PNG, WebP, or iPhone HEIC up to 12 MB. Resized and compressed automatically.</span>
           </div>
           <FormError message={error} />
           <div className="modal-actions">
@@ -338,7 +357,7 @@ export function ProductFormButton({ product }: { product?: Product }) {
           </div>
           <div className="field">
             <label htmlFor="p-image">Appliance image</label>
-            <input id="p-image" name="imageFile" className="input" type="file" accept="image/jpeg,image/png,image/webp" />
+            <input id="p-image" name="imageFile" className="input" type="file" accept="image/jpeg,image/jpg,image/png,image/webp,image/heic,image/heif" />
             {product?.image ? (
               <>
                 <img src={product.image} alt={`${product.name} current`} className="admin-image-preview" />
@@ -347,7 +366,7 @@ export function ProductFormButton({ product }: { product?: Product }) {
                 </label>
               </>
             ) : null}
-            <span className="hint">JPG, PNG, or WebP up to 4 MB. Resized and compressed automatically.</span>
+            <span className="hint">JPG, PNG, WebP, or iPhone HEIC up to 12 MB. Resized and compressed automatically.</span>
           </div>
           <div className="field-row">
             <div className="field">
