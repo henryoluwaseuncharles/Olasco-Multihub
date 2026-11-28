@@ -107,6 +107,7 @@ export type Product = {
   stock: number;
   emoji: string;
   image: string | null;
+  images?: string[];
   description: string | null;
   sort: number;
 };

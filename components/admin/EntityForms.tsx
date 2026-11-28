@@ -1,9 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { Modal } from "./Modal";
 import { Icon } from "@/components/Icon";
-import { MAX_CATALOG_IMAGE_BYTES, MAX_SOURCE_IMAGE_BYTES } from "@/lib/image";
+import {
+  MAX_CATALOG_IMAGE_BYTES,
+  MAX_PRODUCT_GALLERY_IMAGE_BYTES,
+  MAX_PRODUCT_GALLERY_IMAGES,
+  MAX_SOURCE_IMAGE_BYTES,
+} from "@/lib/image";
 import {
   saveMenuItem,
   saveProduct,
@@ -14,6 +19,7 @@ import type { MenuItem, Product, Rider, Vendor } from "@/lib/types";
 
 async function compressAdminImage(
   file: File,
+  maxBytes = MAX_CATALOG_IMAGE_BYTES,
 ): Promise<{ ok: true; dataUrl: string } | { ok: false; error: string }> {
   if (
     ![
@@ -85,7 +91,7 @@ async function compressAdminImage(
             "This image could not be compressed. Try a JPG or PNG photo instead.",
         };
       }
-      if (byteLength(dataUrl) <= MAX_CATALOG_IMAGE_BYTES) {
+      if (byteLength(dataUrl) <= maxBytes) {
         return { ok: true, dataUrl };
       }
 
@@ -278,26 +284,48 @@ export function ProductFormButton({ product }: { product?: Product }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
+  const [uploading, setUploading] = useState(false);
+  const [images, setImages] = useState<string[]>(() => {
+    const existing = product?.images?.length
+      ? product.images
+      : product?.image
+        ? [product.image]
+        : [];
+    return existing.slice(0, MAX_PRODUCT_GALLERY_IMAGES);
+  });
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const categories = ["Smart TVs", "Fridges & Freezers", "Washing Machines", "Air Conditioners", "Others"];
+
+  const addPhotos = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.currentTarget.files ?? []);
+    event.currentTarget.value = "";
+    if (!files.length) return;
+
+    setError("");
+    setUploading(true);
+    const next = [...images];
+    for (const file of files) {
+      if (next.length >= MAX_PRODUCT_GALLERY_IMAGES) {
+        setError(`You can add up to ${MAX_PRODUCT_GALLERY_IMAGES} photos.`);
+        break;
+      }
+      const prepared = await compressAdminImage(file, MAX_PRODUCT_GALLERY_IMAGE_BYTES);
+      if (!prepared.ok) {
+        setError(prepared.error);
+        break;
+      }
+      next.push(prepared.dataUrl);
+    }
+    setImages(next);
+    setUploading(false);
+  };
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (uploading) return;
     const data = new FormData(event.currentTarget);
     setError("");
     startTransition(async () => {
-      let image = product?.image ?? null;
-      const imageFile = data.get("imageFile");
-      if (imageFile instanceof File && imageFile.size > 0) {
-        const prepared = await compressAdminImage(imageFile);
-        if (!prepared.ok) {
-          setError(prepared.error);
-          return;
-        }
-        image = prepared.dataUrl;
-      } else if (data.get("removeImage") === "on") {
-        image = null;
-      }
-
       const result = await saveProduct({
         id: product?.id,
         name: String(data.get("name") ?? ""),
@@ -305,7 +333,8 @@ export function ProductFormButton({ product }: { product?: Product }) {
         price: Number(data.get("price") ?? 0),
         stock: Number(data.get("stock") ?? 0),
         emoji: String(data.get("emoji") ?? "📦"),
-        image,
+        image: images[0] ?? null,
+        images,
         description: String(data.get("description") ?? ""),
       });
       if (!result.ok) {
@@ -352,17 +381,36 @@ export function ProductFormButton({ product }: { product?: Product }) {
             </div>
           </div>
           <div className="field">
-            <label htmlFor="p-image">Appliance image</label>
-            <input id="p-image" name="imageFile" className="input" type="file" accept="image/jpeg,image/jpg,image/png,image/webp,image/heic,image/heif" />
-            {product?.image ? (
-              <>
-                <img src={product.image} alt={`${product.name} current`} className="admin-image-preview" />
-                <label className="checkbox-label">
-                  <input type="checkbox" name="removeImage" /> Remove current image
-                </label>
-              </>
+            <label htmlFor="p-image">Appliance photos</label>
+            <input
+              ref={fileInputRef}
+              id="p-image"
+              className="input"
+              type="file"
+              multiple
+              accept="image/jpeg,image/jpg,image/png,image/webp,image/heic,image/heif"
+              onChange={addPhotos}
+              disabled={uploading || images.length >= MAX_PRODUCT_GALLERY_IMAGES}
+            />
+            {images.length ? (
+              <div className="admin-gallery">
+                {images.map((src, index) => (
+                  <div className="admin-gallery-item" key={`${index}-${src.slice(-12)}`}>
+                    <img src={src} alt={`${product?.name ?? "Appliance"} ${index + 1}`} className="admin-image-preview" />
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-ghost danger"
+                      onClick={() => setImages((current) => current.filter((_, i) => i !== index))}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
             ) : null}
-            <span className="hint">JPG, PNG, WebP, or iPhone HEIC up to 20 MB. Resized and compressed automatically.</span>
+            <span className="hint">
+              Up to {MAX_PRODUCT_GALLERY_IMAGES} photos. JPG, PNG, WebP or iPhone HEIC up to 20 MB each. Compressed automatically.
+            </span>
           </div>
           <div className="field-row">
             <div className="field">
@@ -371,7 +419,7 @@ export function ProductFormButton({ product }: { product?: Product }) {
             </div>
             <div className="field">
               <label htmlFor="p-stock">Stock</label>
-              <input id="p-stock" name="stock" className="input" type="number" min="0" defaultValue={product?.stock ?? 1} required />
+              <input id="p-stock" name="stock" className="input" type="number" min="0" step="1" defaultValue={product?.stock ?? 1} required />
             </div>
           </div>
           <div className="field">
@@ -381,7 +429,9 @@ export function ProductFormButton({ product }: { product?: Product }) {
           <FormError message={error} />
           <div className="modal-actions">
             <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
-            <button className="btn btn-primary" disabled={pending}>{pending ? "Saving…" : "Save product"}</button>
+            <button className="btn btn-primary" disabled={pending || uploading}>
+              {uploading ? "Adding photos…" : pending ? "Saving…" : "Save product"}
+            </button>
           </div>
         </form>
       </Modal>

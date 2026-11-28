@@ -3,7 +3,11 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
-import { MAX_CATALOG_IMAGE_BYTES } from "@/lib/image";
+import {
+  MAX_CATALOG_IMAGE_BYTES,
+  MAX_PRODUCT_GALLERY_IMAGES,
+  MAX_PRODUCT_GALLERY_TOTAL_BYTES,
+} from "@/lib/image";
 import { COLLECTIONS, getFirestoreDb, newId, SETTINGS_DOC } from "@/lib/firebase";
 import { clearAllOrders } from "@/lib/seed";
 import { isFinal, nextStatus, type OrderType, type Settings } from "@/lib/types";
@@ -21,7 +25,7 @@ function refresh() {
 const fail = (error: string): Result => ({ ok: false, error });
 const ok = (): Result => ({ ok: true });
 
-function validateCatalogImage(value: unknown) {
+function validateCatalogImage(value: unknown, maxBytes = MAX_CATALOG_IMAGE_BYTES) {
   const image = text(value) || null;
   if (!image?.startsWith("data:")) return { ok: true as const, image };
 
@@ -32,8 +36,11 @@ function validateCatalogImage(value: unknown) {
   const payload = match[1];
   const padding = payload.endsWith("==") ? 2 : payload.endsWith("=") ? 1 : 0;
   const byteLength = Math.floor((payload.length * 3) / 4) - padding;
-  if (byteLength > MAX_CATALOG_IMAGE_BYTES) {
-    return { ok: false as const, error: "Images must be 500 KB or smaller after compression." };
+  if (byteLength > maxBytes) {
+    return {
+      ok: false as const,
+      error: `Images must be ${Math.round(maxBytes / 1024)} KB or smaller after compression.`,
+    };
   }
 
   return { ok: true as const, image };
@@ -180,6 +187,13 @@ export async function deleteMenuItem(id: string): Promise<Result> {
 
 /* ------------------------------ products ------------------------------ */
 
+function encodedImageBytes(image: string): number {
+  const payload = /^data:image\/(?:webp|jpeg|png);base64,([A-Za-z0-9+/]+={0,2})$/.exec(image)?.[1];
+  if (!payload) return 0;
+  const padding = payload.endsWith("==") ? 2 : payload.endsWith("=") ? 1 : 0;
+  return Math.floor((payload.length * 3) / 4) - padding;
+}
+
 export async function saveProduct(input: {
   id?: string;
   name: string;
@@ -188,6 +202,7 @@ export async function saveProduct(input: {
   stock: number;
   emoji: string;
   image: string | null;
+  images?: string[];
   description: string;
 }): Promise<Result> {
   await requireAdmin();
@@ -199,8 +214,25 @@ export async function saveProduct(input: {
   const category = text(input.category) || "Others";
   const emoji = text(input.emoji) || "📦";
   const description = text(input.description);
-  const imageResult = validateCatalogImage(input.image);
-  if (!imageResult.ok) return fail(imageResult.error);
+
+  const requested = Array.isArray(input.images)
+    ? input.images
+    : input.image
+      ? [input.image]
+      : [];
+  const images: string[] = [];
+  let totalBytes = 0;
+  for (const value of requested.slice(0, MAX_PRODUCT_GALLERY_IMAGES)) {
+    const result = validateCatalogImage(value);
+    if (!result.ok) return fail(result.error);
+    if (!result.image) continue;
+    totalBytes += encodedImageBytes(result.image);
+    if (totalBytes > MAX_PRODUCT_GALLERY_TOTAL_BYTES) {
+      return fail("Appliance photos are too large in total. Use fewer or smaller photos.");
+    }
+    images.push(result.image);
+  }
+  const image = images[0] ?? null;
 
   const db = getFirestoreDb();
   const collection = db.collection(COLLECTIONS.products);
@@ -211,7 +243,8 @@ export async function saveProduct(input: {
       price,
       stock,
       emoji,
-      image: imageResult.image,
+      image,
+      images,
       description: description || null,
     });
   } else {
@@ -223,7 +256,8 @@ export async function saveProduct(input: {
       price,
       stock,
       emoji,
-      image: imageResult.image,
+      image,
+      images,
       description: description || null,
       sort,
     });

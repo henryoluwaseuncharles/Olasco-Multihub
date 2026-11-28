@@ -116,6 +116,9 @@ export async function listProducts(): Promise<Product[]> {
           id: doc.id,
           ...data,
           image: typeof data.image === "string" ? data.image : null,
+          images: Array.isArray(data.images)
+            ? data.images.filter((value): value is string => typeof value === "string")
+            : [],
         } as unknown as Product;
       })
       .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
@@ -132,6 +135,9 @@ export async function getProduct(id: string): Promise<Product | undefined> {
       id: snap.id,
       ...data,
       image: typeof data.image === "string" ? data.image : null,
+      images: Array.isArray(data.images)
+        ? data.images.filter((value): value is string => typeof value === "string")
+        : [],
     } as unknown as Product;
   }, FALLBACK_PRODUCTS.find((product) => product.id === id));
 }

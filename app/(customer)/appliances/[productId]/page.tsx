@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/Icon";
 import { PageHeader } from "@/components/customer/PageHeader";
+import { ProductGallery } from "@/components/customer/ProductGallery";
 import { ProductOrderForm } from "@/components/customer/ProductOrderForm";
 import { getProduct, getPublicSettings } from "@/lib/data";
 import { naira } from "@/lib/format";
@@ -15,19 +16,22 @@ export default async function ProductPage({
   const product = await getProduct(productId);
   if (!product) notFound();
   const settings = await getPublicSettings();
+  const photos = product.images?.length
+    ? product.images
+    : product.image
+      ? [product.image]
+      : [];
 
   return (
     <>
       <PageHeader title="Appliance" backHref="/appliances" />
       <div className="page-pad">
         <div className="product-hero">
-          <span className="product-hero-emoji">
-            {product.image ? (
-              <img src={product.image} alt={product.name} />
-            ) : (
-              product.emoji
-            )}
-          </span>
+          <ProductGallery
+            name={product.name}
+            images={photos}
+            emoji={product.emoji}
+          />
           <span className="product-category">{product.category}</span>
         </div>
 
