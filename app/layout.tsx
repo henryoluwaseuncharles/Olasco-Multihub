@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { FirebaseAnalytics } from "@/components/FirebaseAnalytics";
+import { RefreshOnFocus } from "@/components/RefreshOnFocus";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import "./globals.css";
 
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body>
         <FirebaseAnalytics />
+        <RefreshOnFocus />
         <ServiceWorkerRegister />
         {children}
       </body>
