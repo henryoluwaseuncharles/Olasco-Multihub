@@ -1968,6 +1968,8 @@ a.vendor-card:hover {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
+  overflow: hidden;
   padding: 11px;
   border-radius: 15px;
   background: #fff;
@@ -1982,18 +1984,24 @@ a.vendor-card:hover {
 }
 
 .product-emoji {
+  position: relative;
   display: grid;
   place-items: center;
+  min-width: 0;
   height: 82px;
   margin-bottom: 7px;
+  overflow: hidden;
   border-radius: 11px;
   background: linear-gradient(145deg, #f2f5ff, #e6ecfd);
   font-size: 38px;
 }
 
 .product-emoji img {
+  display: block;
   width: 100%;
   height: 100%;
+  max-width: 100%;
+  max-height: 100%;
   border-radius: inherit;
   object-fit: cover;
 }
@@ -2077,8 +2085,11 @@ a.vendor-card:hover {
 }
 
 .product-hero-emoji img {
+  display: block;
   width: 100%;
   height: 100%;
+  max-width: 100%;
+  max-height: 100%;
   object-fit: cover;
 }
 
@@ -3510,6 +3521,7 @@ a.vendor-card:hover {
   place-items: center;
   width: 38px;
   height: 38px;
+  overflow: hidden;
   border-radius: 9px;
   background: linear-gradient(145deg, #ffffff, var(--brand-soft));
   font-size: 19px;
@@ -3529,8 +3541,11 @@ a.vendor-card:hover {
 }
 
 .admin-catalog-image {
+  display: block;
   width: 100%;
   height: 100%;
+  max-width: 100%;
+  max-height: 100%;
   border-radius: inherit;
   object-fit: cover;
 }
