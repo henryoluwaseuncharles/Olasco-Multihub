@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Icon } from "@/components/Icon";
 
@@ -17,7 +16,6 @@ export function ActionButton({
   className?: string;
   title?: string;
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
 
@@ -30,7 +28,7 @@ export function ActionButton({
         setError(result.error ?? "Something went wrong.");
         return;
       }
-      router.refresh();
+      window.location.reload();
     });
   };
 

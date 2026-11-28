@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Modal } from "./Modal";
 import { Icon } from "@/components/Icon";
@@ -112,7 +111,6 @@ function FormError({ message }: { message: string }) {
 }
 
 export function VendorFormButton({ vendor }: { vendor?: Vendor }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
@@ -148,7 +146,7 @@ export function VendorFormButton({ vendor }: { vendor?: Vendor }) {
         return;
       }
       setOpen(false);
-      router.refresh();
+      window.location.reload();
     });
   };
 
@@ -211,7 +209,6 @@ export function VendorFormButton({ vendor }: { vendor?: Vendor }) {
 }
 
 export function MenuItemFormButton({ vendorId, item }: { vendorId: string; item?: MenuItem }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
@@ -233,7 +230,7 @@ export function MenuItemFormButton({ vendorId, item }: { vendorId: string; item?
         return;
       }
       setOpen(false);
-      router.refresh();
+      window.location.reload();
     });
   };
 
@@ -278,7 +275,6 @@ export function MenuItemFormButton({ vendorId, item }: { vendorId: string; item?
 }
 
 export function ProductFormButton({ product }: { product?: Product }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
@@ -317,7 +313,7 @@ export function ProductFormButton({ product }: { product?: Product }) {
         return;
       }
       setOpen(false);
-      router.refresh();
+      window.location.reload();
     });
   };
 
@@ -394,7 +390,6 @@ export function ProductFormButton({ product }: { product?: Product }) {
 }
 
 export function RiderFormButton({ rider }: { rider?: Rider }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
@@ -416,7 +411,7 @@ export function RiderFormButton({ rider }: { rider?: Rider }) {
         return;
       }
       setOpen(false);
-      router.refresh();
+      window.location.reload();
     });
   };
 

@@ -181,6 +181,15 @@ svg {
   border-color: var(--ink);
 }
 
+.btn-ghost.danger {
+  color: var(--red);
+  border-color: #eccac6;
+}
+
+.btn-ghost.danger:hover {
+  border-color: var(--red);
+}
+
 .btn-light {
   background: #fff;
   color: var(--ink);

@@ -90,10 +90,10 @@ export default async function AdminProductsPage() {
                       <ActionButton
                         action={deleteProduct.bind(null, product.id)}
                         confirm={`Delete ${product.name}?`}
-                        className="icon-btn danger"
+                        className="btn btn-sm btn-ghost danger"
                         title="Delete product"
                       >
-                        🗑
+                        Delete
                       </ActionButton>
                     </div>
                   </td>
