@@ -1,2 +1,2 @@
 export const MAX_CATALOG_IMAGE_BYTES = 650 * 1024;
-export const MAX_SOURCE_IMAGE_BYTES = 12 * 1024 * 1024;
+export const MAX_SOURCE_IMAGE_BYTES = 20 * 1024 * 1024;

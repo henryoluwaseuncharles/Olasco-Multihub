@@ -31,7 +31,7 @@ async function compressAdminImage(
     };
   }
   if (file.size > MAX_SOURCE_IMAGE_BYTES) {
-    return { ok: false, error: "Original images must be 12 MB or smaller." };
+    return { ok: false, error: "Original images must be 20 MB or smaller." };
   }
 
   const objectUrl = URL.createObjectURL(file);
@@ -195,7 +195,7 @@ export function VendorFormButton({ vendor }: { vendor?: Vendor }) {
                 </label>
               </>
             ) : null}
-            <span className="hint">JPG, PNG, WebP, or iPhone HEIC up to 12 MB. Resized and compressed automatically.</span>
+            <span className="hint">JPG, PNG, WebP, or iPhone HEIC up to 20 MB. Resized and compressed automatically.</span>
           </div>
           <FormError message={error} />
           <div className="modal-actions">
@@ -362,7 +362,7 @@ export function ProductFormButton({ product }: { product?: Product }) {
                 </label>
               </>
             ) : null}
-            <span className="hint">JPG, PNG, WebP, or iPhone HEIC up to 12 MB. Resized and compressed automatically.</span>
+            <span className="hint">JPG, PNG, WebP, or iPhone HEIC up to 20 MB. Resized and compressed automatically.</span>
           </div>
           <div className="field-row">
             <div className="field">
