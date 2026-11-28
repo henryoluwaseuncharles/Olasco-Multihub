@@ -43,7 +43,7 @@ export default async function HomePage() {
       <header className="home-hero">
         <div className="hero-bar">
           <div className="brand">
-            OLASCO <span>MULTI HUB</span>
+            OLASCO <span>MULTIMUB</span>
           </div>
           <InstallAppButton />
         </div>
@@ -67,13 +67,6 @@ export default async function HomePage() {
       </header>
 
       <main className="page-pad">
-        <div className="welcome-strip">
-          <Icon name="pin" size={16} />
-          <span>
-            Delivering across <b>Ogbomoso</b> — place your request and we will confirm on WhatsApp.
-          </span>
-        </div>
-
         <div className="section-heading">
           <h2>Our services</h2>
           <span>Pick one to get started</span>
@@ -95,12 +88,11 @@ export default async function HomePage() {
         </div>
 
         <div className="section-heading">
-          <h2>Popular restaurants</h2>
-          <Link href="/food">See all</Link>
+          <h2>All restaurants</h2>
         </div>
 
         <div className="vendor-list">
-          {vendors.slice(0, 4).map((vendor) => (
+          {vendors.map((vendor) => (
             <VendorCard key={vendor.id} vendor={vendor} />
           ))}
         </div>
@@ -121,7 +113,7 @@ export default async function HomePage() {
         </div>
 
         <p className="home-foot">
-          Olasco Multi Hub · {settings.businessAddress}
+          Olasco Multimub · {settings.businessAddress}
         </p>
       </main>
     </>
