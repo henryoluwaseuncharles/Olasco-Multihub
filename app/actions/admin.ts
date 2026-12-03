@@ -437,9 +437,12 @@ export async function assignRider(orderNo: string, riderId: string): Promise<Res
 /* ------------------------------ settings ------------------------------ */
 
 export async function saveSettings(
-  input: Pick<Settings, "whatsapp" | "businessAddress">,
+  input: Pick<Settings, "whatsapp" | "businessAddress" | "adminPin">,
 ): Promise<Result> {
   await requireAdmin();
+  const pin = text(input.adminPin ?? "");
+  if (pin.length < 4) return fail("Admin PIN must be at least 4 characters.");
+
   await getFirestoreDb()
     .collection(COLLECTIONS.settings)
     .doc(SETTINGS_DOC)
@@ -447,6 +450,7 @@ export async function saveSettings(
       {
         whatsapp: text(input.whatsapp),
         businessAddress: text(input.businessAddress),
+        adminPin: pin,
       },
       { merge: true },
     );

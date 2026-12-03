@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { cert, getApps, initializeApp, type App } from "firebase-admin/app";
-import { getAuth, type Auth } from "firebase-admin/auth";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 
 /**
@@ -73,7 +72,6 @@ function buildApp(): App {
 
 let cachedApp: App | null = null;
 let cachedDb: Firestore | null = null;
-let cachedAuth: Auth | null = null;
 
 export function firebaseApp(): App {
   if (!cachedApp) cachedApp = buildApp();
@@ -86,11 +84,6 @@ export function getFirestoreDb(): Firestore {
     cachedDb.settings({ ignoreUndefinedProperties: true });
   }
   return cachedDb;
-}
-
-export function getFirebaseAuth(): Auth {
-  if (!cachedAuth) cachedAuth = getAuth(firebaseApp());
-  return cachedAuth;
 }
 
 export const COLLECTIONS = {

@@ -4,6 +4,7 @@ import { COLLECTIONS, getFirestoreDb, newId, SETTINGS_DOC } from "./firebase";
 const DEFAULT_SETTINGS = {
   whatsapp: "08071472771",
   businessAddress: "Ogbomoso, Oyo State",
+  adminPin: "2026",
   foodVendorCatalogVersion: 4,
 };
 

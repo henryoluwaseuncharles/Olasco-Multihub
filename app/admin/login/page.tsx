@@ -4,7 +4,7 @@ import { Icon } from "@/components/Icon";
 import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
 import { isAdmin } from "@/lib/auth";
 
-export const metadata = { title: "Admin Login ? Olasco Multi Hub" };
+export const metadata = { title: "Admin Login · Olasco Multi Hub" };
 
 export default async function AdminLoginPage({
   searchParams,
@@ -20,11 +20,11 @@ export default async function AdminLoginPage({
         <div className="admin-login-brand">
           OLASCO <span>ADMIN</span>
         </div>
-        <p className="admin-login-tag">Multi Hub office ? Ogbomoso</p>
+        <p className="admin-login-tag">Multi Hub office · Ogbomoso</p>
         <h1>Staff sign in</h1>
         {locked === "1" ? (
           <div className="admin-lock-notice" role="alert">
-            <Icon name="shield" size={16} /> Admin locked ? sign in again to continue.
+            <Icon name="shield" size={16} /> Admin locked — enter your PIN to verify and continue.
           </div>
         ) : null}
         <p className="admin-login-copy">
@@ -32,7 +32,7 @@ export default async function AdminLoginPage({
         </p>
         <AdminLoginForm />
         <Link href="/" className="admin-login-back">
-          <span>?</span> Back to customer app
+          <span>←</span> Back to customer app
         </Link>
       </div>
     </div>

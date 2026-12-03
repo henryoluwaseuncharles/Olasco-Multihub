@@ -13,6 +13,7 @@ import type { MenuItem, Product, Rider, Settings, Vendor } from "./types";
 export const FALLBACK_SETTINGS: Settings = {
   whatsapp: "08071472771",
   businessAddress: "Ogbomoso, Oyo State",
+  adminPin: "2026",
 };
 
 export const FALLBACK_VENDORS: Vendor[] = [...FOOD_VENDORS, ...ADDITIONAL_FOOD_VENDORS].map(

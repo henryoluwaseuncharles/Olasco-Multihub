@@ -1,4 +1,3 @@
-import { AggregateField, type Query, type QuerySnapshot } from "firebase-admin/firestore";
 import {
   FALLBACK_MENU,
   FALLBACK_PRODUCTS,
@@ -6,6 +5,7 @@ import {
   FALLBACK_SETTINGS,
   FALLBACK_VENDORS,
 } from "./fallback";
+import { AggregateField, type Query, type QuerySnapshot } from "firebase-admin/firestore";
 import { COLLECTIONS, getFirestoreDb, SETTINGS_DOC } from "./firebase";
 import { ensureSeeded } from "./seed";
 import type {
@@ -25,9 +25,10 @@ import { isFinal } from "./types";
 export const DEFAULT_SETTINGS: Settings = {
   whatsapp: "08071472771",
   businessAddress: "Ogbomoso, Oyo State",
+  adminPin: "2026",
 };
 
-const TEXT_KEYS = ["whatsapp", "businessAddress"] as const;
+const TEXT_KEYS = ["whatsapp", "businessAddress", "adminPin"] as const;
 
 type Doc = Record<string, unknown>;
 
@@ -51,23 +52,27 @@ async function withQuotaFallback<T>(read: () => Promise<T>, fallback: T): Promis
   }
 }
 
-export async function getSettings(): Promise<Settings> {
-  return withQuotaFallback(async () => {
-    await ensureSeeded();
-    const snap = await getFirestoreDb().collection(COLLECTIONS.settings).doc(SETTINGS_DOC).get();
-    const stored = (snap.data() ?? {}) as Doc;
-    const settings: Settings = { whatsapp: FALLBACK_SETTINGS.whatsapp, businessAddress: FALLBACK_SETTINGS.businessAddress };
-    for (const key of TEXT_KEYS) {
-      const value = stored[key];
-      if (typeof value === "string" && value.trim()) settings[key] = value.trim();
-    }
-    return settings;
-  }, FALLBACK_SETTINGS);
+/** Security-sensitive read: never substitutes the demo PIN when Firestore is down. */
+export async function getSettingsStrict(): Promise<Settings> {
+  await ensureSeeded();
+  const snap = await getFirestoreDb().collection(COLLECTIONS.settings).doc(SETTINGS_DOC).get();
+  const stored = (snap.data() ?? {}) as Doc;
+  const settings = { ...DEFAULT_SETTINGS } as Record<string, string>;
+  for (const key of TEXT_KEYS) {
+    const value = stored[key];
+    if (typeof value === "string" && value !== "") settings[key] = value;
+  }
+  return settings as Settings;
 }
 
-/** Settings for the customer app. */
+export async function getSettings(): Promise<Settings> {
+  return withQuotaFallback(() => getSettingsStrict(), FALLBACK_SETTINGS);
+}
+
+/** Settings for the customer app — strips the admin PIN before it reaches the browser. */
 export async function getPublicSettings(): Promise<PublicSettings> {
-  return getSettings();
+  const { adminPin: _adminPin, ...publicSettings } = await getSettings();
+  return publicSettings;
 }
 
 export async function listVendors(): Promise<Vendor[]> {
@@ -214,7 +219,6 @@ async function loadOrders(filters: { type?: string; status?: string; q?: string 
   try {
     ordersSnap = await ordersQuery.get();
   } catch {
-    // Fallback for missing index or transient query issues.
     ordersSnap = await db.collection(COLLECTIONS.orders).get();
   }
 
@@ -323,7 +327,6 @@ export async function orderTypeCounts(): Promise<Record<OrderType, number>> {
   return counts;
 }
 
-
 export type DashboardData = {
   counts: Record<OrderType, number>;
   todayCount: number;
@@ -383,7 +386,6 @@ export async function getDashboardData(): Promise<DashboardData> {
         recent,
       };
     } catch {
-      // Fallback: bounded read when aggregate/count queries are unavailable.
       const [riders, vendors, recentSnap] = await Promise.all([
         listRiders(),
         listVendors(),
