@@ -52,7 +52,7 @@ export function OrderControls({
           window.location.reload();
           return;
         }
-        setError("This page was updated. Please refresh and try again.");
+        setError("Something went wrong. Please refresh and try again.");
       }
     });
   };
