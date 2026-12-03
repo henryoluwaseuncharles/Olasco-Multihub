@@ -1,11 +1,11 @@
-import { FieldValue, type Firestore, type WriteBatch } from "firebase-admin/firestore";
+import { FieldValue, type Firestore, type QueryDocumentSnapshot, type WriteBatch } from "firebase-admin/firestore";
 import { COLLECTIONS, getFirestoreDb, newId, SETTINGS_DOC } from "./firebase";
 
 const DEFAULT_SETTINGS = {
   whatsapp: "08071472771",
   businessAddress: "Ogbomoso, Oyo State",
   adminPin: "2026",
-  foodVendorCatalogVersion: 4,
+  foodVendorCatalogVersion: 5,
 };
 
 export const FOOD_VENDORS = [
@@ -15,11 +15,14 @@ export const FOOD_VENDORS = [
 ] as const;
 
 export const ADDITIONAL_FOOD_VENDORS = [
-  { id: "v_kinora", name: "Kinora", cuisine: "Afro-American & homeland meals", emoji: "🍽️" },
-  { id: "v_tito_gate", name: "Tito Gate", cuisine: "Bakery, meals & drinks", emoji: "🥐" },
-  { id: "v_danjuma", name: "Danjuma", cuisine: "Bakery & drinks", emoji: "🥖" },
-  { id: "v_august_brothers", name: "August Brothers", cuisine: "Meals, grills & pizza", emoji: "🍗" },
-  { id: "v_perozona", name: "Perozona", cuisine: "Pizza, burgers & meals", emoji: "🍕" },
+  { id: "v_kinora", name: "Kinora", cuisine: "Afro-American & homeland meals", emoji: "???" },
+  { id: "v_tito_gate", name: "Tito Gate", cuisine: "Bakery, meals & drinks", emoji: "??" },
+  { id: "v_danjuma", name: "Danjuma", cuisine: "Bakery & drinks", emoji: "??" },
+  { id: "v_august_brothers", name: "August Brothers", cuisine: "Meals, grills & pizza", emoji: "??" },
+  { id: "v_perozona", name: "Perozona", cuisine: "Pizza, burgers & meals", emoji: "??" },
+  { id: "v_bite_more", name: "Bite More", cuisine: "Meals, pastries & drinks", emoji: "??" },
+  { id: "v_brent", name: "Brent", cuisine: "Meals, grills & pastries", emoji: "??" },
+  { id: "v_chicken_republic", name: "Chicken Republic", cuisine: "Chicken, rice & meals", emoji: "??" },
 ] as const;
 
 export const FOOD_MENU: { vendorId: string; name: string; price: number }[] = [
@@ -88,172 +91,168 @@ export const ADDITIONAL_FOOD_MENU: { vendorId: string; name: string; price: numb
   { vendorId: "v_kinora", name: "Plantain boat", price: 2500 },
   { vendorId: "v_kinora", name: "Smash burgers", price: 3500 },
   { vendorId: "v_kinora", name: "Meat pie", price: 1000 },
-  { vendorId: "v_kinora", name: "Coconut puff-puff with pineapple glaze", price: 2000 },
-  { vendorId: "v_kinora", name: "Banana bread slice", price: 2000 },
-  { vendorId: "v_kinora", name: "Red velvet cake", price: 2000 },
-  { vendorId: "v_kinora", name: "Pineapple-ginger juice", price: 3000 },
-  { vendorId: "v_kinora", name: "Coconut-banana smoothie", price: 3500 },
-  { vendorId: "v_kinora", name: "Tigernut drink", price: 3500 },
-  { vendorId: "v_kinora", name: "Chapman Royale", price: 2500 },
-  { vendorId: "v_kinora", name: "Zobo Mojito (minimum order 10)", price: 2500 },
-  { vendorId: "v_kinora", name: "Earl Grey Lemonade (minimum order 10)", price: 2500 },
-  { vendorId: "v_kinora", name: "Sausage roll", price: 800 },
-  { vendorId: "v_kinora", name: "Chi Exotic drink", price: 1000 },
-  { vendorId: "v_kinora", name: "Maltina", price: 800 },
-  { vendorId: "v_kinora", name: "Schweppes", price: 700 },
-  { vendorId: "v_kinora", name: "Coca-Cola", price: 700 },
-  { vendorId: "v_kinora", name: "Fanta", price: 700 },
-  { vendorId: "v_kinora", name: "FreshYo", price: 800 },
-  { vendorId: "v_kinora", name: "Bottled water", price: 300 },
-  { vendorId: "v_kinora", name: "Yoghurt", price: 2500 },
-  { vendorId: "v_kinora", name: "Chi Exotic drink (big)", price: 2500 },
-  { vendorId: "v_kinora", name: "Chef Priz's chicken soup", price: 3500 },
-  { vendorId: "v_kinora", name: "Stir-fry pasta", price: 4000 },
-  { vendorId: "v_kinora", name: "Chinese fried rice with shrimps", price: 7000 },
-  { vendorId: "v_kinora", name: "Stir-fry vermicelli noodles with shrimps", price: 6000 },
-  { vendorId: "v_kinora", name: "Creamy penne pasta with shredded chicken", price: 8000 },
-  { vendorId: "v_kinora", name: "Creamy shrimps fettuccine pasta", price: 15000 },
-  { vendorId: "v_kinora", name: "Grilled chicken & chips", price: 6000 },
-  { vendorId: "v_kinora", name: "Penne jollof pasta", price: 7000 },
-  { vendorId: "v_kinora", name: "Coconut jollof rice", price: 3500 },
-  { vendorId: "v_kinora", name: "Asun fried rice", price: 4000 },
-  { vendorId: "v_kinora", name: "Smokey Ofada fried rice with shrimps", price: 6000 },
-  { vendorId: "v_kinora", name: "Coconut asun pasta", price: 3500 },
-  { vendorId: "v_kinora", name: "Jollof rice", price: 3000 },
-  { vendorId: "v_kinora", name: "Pepper soup with goat meat", price: 4000 },
-  { vendorId: "v_kinora", name: "Pepper soup with fish", price: 4000 },
-  { vendorId: "v_kinora", name: "Pepper soup with chicken", price: 4000 },
-  { vendorId: "v_kinora", name: "Coconut rice and shredded beef", price: 4000 },
-  { vendorId: "v_kinora", name: "Native rice", price: 8000 },
-  { vendorId: "v_kinora", name: "White rice & vegetable", price: 6000 },
-  { vendorId: "v_kinora", name: "Pineapple cabbage salad", price: 2000 },
-  { vendorId: "v_kinora", name: "Coleslaw with lemon and mint", price: 2000 },
-  { vendorId: "v_kinora", name: "Chicken (small)", price: 2000 },
-  { vendorId: "v_kinora", name: "Chicken (large)", price: 4000 },
-  { vendorId: "v_kinora", name: "Chicken (extra large)", price: 5000 },
-  { vendorId: "v_kinora", name: "Fish", price: 2000 },
-  { vendorId: "v_kinora", name: "Beef", price: 2000 },
-  { vendorId: "v_kinora", name: "Goat meat", price: 2000 },
-  { vendorId: "v_kinora", name: "Turkey (small)", price: 3000 },
-  { vendorId: "v_kinora", name: "Turkey (medium)", price: 5000 },
-  { vendorId: "v_kinora", name: "Turkey (large)", price: 7000 },
+  { vendorId: "v_kinora", name: "Special zobo", price: 1500 },
+
   { vendorId: "v_tito_gate", name: "Doughnut", price: 500 },
-  { vendorId: "v_tito_gate", name: "Jam/milky doughnut", price: 1200 },
-  { vendorId: "v_tito_gate", name: "Meat pie", price: 1000 },
-  { vendorId: "v_tito_gate", name: "Half-litre regular drink", price: 1900 },
-  { vendorId: "v_tito_gate", name: "Chicken pie", price: 1100 },
-  { vendorId: "v_tito_gate", name: "Egg roll", price: 800 },
+  { vendorId: "v_tito_gate", name: "Jam/Milky Doughnut", price: 1200 },
+  { vendorId: "v_tito_gate", name: "Meat Pie", price: 1000 },
+  { vendorId: "v_tito_gate", name: "? Litre Regular", price: 1900 },
+  { vendorId: "v_tito_gate", name: "Chicken Pie", price: 1100 },
+  { vendorId: "v_tito_gate", name: "Egg Roll", price: 800 },
   { vendorId: "v_tito_gate", name: "Palmier", price: 500 },
-  { vendorId: "v_tito_gate", name: "Sausage roll", price: 500 },
-  { vendorId: "v_tito_gate", name: "Tito special", price: 800 },
-  { vendorId: "v_tito_gate", name: "Fruit cake", price: 1500 },
-  { vendorId: "v_tito_gate", name: "Prawn cracker", price: 400 },
-  { vendorId: "v_tito_gate", name: "Care pack", price: 2200 },
-  { vendorId: "v_tito_gate", name: "Slice cake", price: 900 },
-  { vendorId: "v_tito_gate", name: "Cake parfait", price: 1500 },
+  { vendorId: "v_tito_gate", name: "Sausage Roll", price: 500 },
+  { vendorId: "v_tito_gate", name: "Tito Special", price: 800 },
+  { vendorId: "v_tito_gate", name: "Fruit Cake", price: 1500 },
+  { vendorId: "v_tito_gate", name: "Prawn Cracker", price: 400 },
+  { vendorId: "v_tito_gate", name: "Care-pack", price: 2200 },
+  { vendorId: "v_tito_gate", name: "Slice Cake", price: 900 },
+  { vendorId: "v_tito_gate", name: "Cake Parfait", price: 1500 },
   { vendorId: "v_tito_gate", name: "Shawarma", price: 3500 },
-  { vendorId: "v_tito_gate", name: "Vegetable salad", price: 500 },
-  { vendorId: "v_tito_gate", name: "Portion of rice", price: 600 },
+  { vendorId: "v_tito_gate", name: "Vegetable Salad", price: 500 },
+  { vendorId: "v_tito_gate", name: "Portion of Rice", price: 600 },
   { vendorId: "v_tito_gate", name: "Cupcake", price: 500 },
   { vendorId: "v_tito_gate", name: "Chicken", price: 2000 },
   { vendorId: "v_tito_gate", name: "Beef", price: 600 },
-  { vendorId: "v_tito_gate", name: "35cl juice", price: 1000 },
-  { vendorId: "v_tito_gate", name: "60cl juice", price: 1700 },
+  { vendorId: "v_tito_gate", name: "35cl Juice", price: 1000 },
+  { vendorId: "v_tito_gate", name: "60cl Juice", price: 1700 },
   { vendorId: "v_tito_gate", name: "Drinks", price: 700 },
-  { vendorId: "v_tito_gate", name: "5alive", price: 2300 },
+  { vendorId: "v_tito_gate", name: "5 Alive", price: 2300 },
   { vendorId: "v_tito_gate", name: "Monster", price: 1500 },
-  { vendorId: "v_tito_gate", name: "Exotic drink", price: 2500 },
+  { vendorId: "v_tito_gate", name: "Exotic", price: 2500 },
   { vendorId: "v_tito_gate", name: "330ml Predator", price: 1300 },
-  { vendorId: "v_tito_gate", name: "1-litre regular drink", price: 700 },
-  { vendorId: "v_tito_gate", name: "1-litre fura", price: 3200 },
-  { vendorId: "v_tito_gate", name: "Half-litre fura", price: 1900 },
-  { vendorId: "v_tito_gate", name: "1-litre fura (large)", price: 3400 },
-  { vendorId: "v_tito_gate", name: "60cl fura", price: 600 },
-  { vendorId: "v_tito_gate", name: "60cl vanilla", price: 2400 },
-  { vendorId: "v_tito_gate", name: "330ml Greek yoghurt", price: 2500 },
+  { vendorId: "v_tito_gate", name: "Predator", price: 700 },
+  { vendorId: "v_tito_gate", name: "Malt", price: 900 },
+  { vendorId: "v_tito_gate", name: "Table Water", price: 300 },
+  { vendorId: "v_tito_gate", name: "Fearless", price: 700 },
+  { vendorId: "v_tito_gate", name: "1 Litre Regular", price: 3200 },
+  { vendorId: "v_tito_gate", name: "? Litre Fura", price: 1900 },
+  { vendorId: "v_tito_gate", name: "1 Litre Fura", price: 3400 },
+  { vendorId: "v_tito_gate", name: "? Litre Fura Scoopme", price: 2200 },
+  { vendorId: "v_tito_gate", name: "330ml Greek", price: 2500 },
   { vendorId: "v_tito_gate", name: "Parfait", price: 2100 },
-  { vendorId: "v_tito_gate", name: "Big parfait", price: 4000 },
-  { vendorId: "v_tito_gate", name: "Diet drink", price: 1900 },
-  { vendorId: "v_tito_gate", name: "Big ice cream", price: 2500 },
-  { vendorId: "v_tito_gate", name: "330ml ice cream", price: 2000 },
-  { vendorId: "v_tito_gate", name: "Tito special ice cream", price: 1500 },
+  { vendorId: "v_tito_gate", name: "Big Parfait", price: 4000 },
+  { vendorId: "v_tito_gate", name: "Diet", price: 1900 },
+  { vendorId: "v_tito_gate", name: "Big Ice Cream", price: 2500 },
+  { vendorId: "v_tito_gate", name: "330ml Ice Cream", price: 2000 },
+  { vendorId: "v_tito_gate", name: "Tito Special Ice Cream", price: 1500 },
   { vendorId: "v_tito_gate", name: "150ml Frosty", price: 1200 },
-  { vendorId: "v_tito_gate", name: "550ml Frosty bite", price: 3500 },
+  { vendorId: "v_tito_gate", name: "550ml Frosty Bite", price: 3500 },
   { vendorId: "v_tito_gate", name: "Fantasy", price: 1500 },
   { vendorId: "v_tito_gate", name: "Supreme", price: 3300 },
-  { vendorId: "v_tito_gate", name: "Malt", price: 900 },
-  { vendorId: "v_tito_gate", name: "Table water", price: 300 },
   { vendorId: "v_tito_gate", name: "Takeaway", price: 350 },
-  { vendorId: "v_tito_gate", name: "Fearless", price: 700 },
-  { vendorId: "v_danjuma", name: "Meat pie", price: 800 },
-  { vendorId: "v_danjuma", name: "Crispy", price: 1000 },
-  { vendorId: "v_danjuma", name: "Egg roll", price: 500 },
-  { vendorId: "v_danjuma", name: "Doughnut", price: 300 },
-  { vendorId: "v_danjuma", name: "Chicken pie", price: 1000 },
-  { vendorId: "v_danjuma", name: "Moi moi", price: 500 },
-  { vendorId: "v_danjuma", name: "Beef roll", price: 500 },
-  { vendorId: "v_danjuma", name: "Bachelor bread", price: 1200 },
-  { vendorId: "v_danjuma", name: "Delight loaf", price: 800 },
-  { vendorId: "v_danjuma", name: "Milk bite", price: 1500 },
-  { vendorId: "v_danjuma", name: "Dome bread", price: 800 },
-  { vendorId: "v_danjuma", name: "Valina bread", price: 1000 },
-  { vendorId: "v_danjuma", name: "Family bread", price: 1000 },
-  { vendorId: "v_danjuma", name: "Sweet/milk", price: 1000 },
-  { vendorId: "v_danjuma", name: "Box bread", price: 1000 },
-  { vendorId: "v_danjuma", name: "Sardine carton", price: 1500 },
-  { vendorId: "v_danjuma", name: "Milk and more", price: 1500 },
-  { vendorId: "v_danjuma", name: "Burger bread", price: 1500 },
-  { vendorId: "v_danjuma", name: "Drum bread", price: 1500 },
-  { vendorId: "v_danjuma", name: "Choco bread", price: 1000 },
-  { vendorId: "v_danjuma", name: "Fruit and bread", price: 2000 },
-  { vendorId: "v_danjuma", name: "Sardine bread", price: 2000 },
-  { vendorId: "v_danjuma", name: "Milk bread", price: 1000 },
-  { vendorId: "v_danjuma", name: "Hollandia", price: 2200 },
-  { vendorId: "v_danjuma", name: "Fresyo", price: 2000 },
-  { vendorId: "v_danjuma", name: "Exotic", price: 2200 },
-  { vendorId: "v_danjuma", name: "Chivita", price: 2200 },
-  { vendorId: "v_danjuma", name: "Monster", price: 1400 },
-  { vendorId: "v_danjuma", name: "Zobo (small)", price: 500 },
-  { vendorId: "v_danjuma", name: "Zobo (large)", price: 700 },
-  { vendorId: "v_danjuma", name: "Big Purpy", price: 1500 },
-  { vendorId: "v_danjuma", name: "San yogurt", price: 4500 },
-  { vendorId: "v_danjuma", name: "Bottled water", price: 300 },
-  { vendorId: "v_danjuma", name: "Viju milk", price: 800 },
-  { vendorId: "v_danjuma", name: "Small Exotic", price: 300 },
-  { vendorId: "v_danjuma", name: "Small Salive", price: 600 },
-  { vendorId: "v_danjuma", name: "Small Fresyo", price: 800 },
-  { vendorId: "v_danjuma", name: "Small Zoza", price: 600 },
-  { vendorId: "v_danjuma", name: "Big Zoza", price: 1500 },
-  { vendorId: "v_august_brothers", name: "Jollof rice (per portion)", price: 1000 },
-  { vendorId: "v_august_brothers", name: "Fried rice (per portion)", price: 1000 },
-  { vendorId: "v_august_brothers", name: "Village rice (per portion)", price: 1200 },
-  { vendorId: "v_august_brothers", name: "Pasta (per portion)", price: 1500 },
-  { vendorId: "v_august_brothers", name: "August creamy pasta (per portion)", price: 1500 },
-  { vendorId: "v_august_brothers", name: "Turkey", price: 6000 },
-  { vendorId: "v_august_brothers", name: "Chicken breast", price: 4500 },
-  { vendorId: "v_august_brothers", name: "Chicken lap", price: 4000 },
-  { vendorId: "v_august_brothers", name: "Chicken drumstick", price: 2500 },
-  { vendorId: "v_august_brothers", name: "Beef", price: 1000 },
-  { vendorId: "v_august_brothers", name: "Boiled egg", price: 500 },
-  { vendorId: "v_august_brothers", name: "Shawarma (regular)", price: 3700 },
-  { vendorId: "v_august_brothers", name: "Shawarma (jumbo)", price: 5000 },
-  { vendorId: "v_august_brothers", name: "Chicken pie", price: 1000 },
-  { vendorId: "v_august_brothers", name: "Sausage mixed roll", price: 700 },
-  { vendorId: "v_august_brothers", name: "Fanta, Coke or Schweppes", price: 700 },
-  { vendorId: "v_august_brothers", name: "Sosa/Pulpy", price: 600 },
-  { vendorId: "v_august_brothers", name: "Exotic/Active", price: 2000 },
-  { vendorId: "v_august_brothers", name: "Water", price: 300 },
-  { vendorId: "v_august_brothers", name: "Pizza (standard)", price: 8000 },
-  { vendorId: "v_august_brothers", name: "Pizza (large)", price: 9500 },
-  { vendorId: "v_perozona", name: "Medium pizza", price: 10000 },
-  { vendorId: "v_perozona", name: "Large pizza", price: 12500 },
-  { vendorId: "v_perozona", name: "Chairman pizza", price: 15000 },
-  { vendorId: "v_perozona", name: "Single chicken burger", price: 8500 },
-  { vendorId: "v_perozona", name: "Double chicken burger", price: 10500 },
-  { vendorId: "v_perozona", name: "Chicken", price: 4000 },
-  { vendorId: "v_perozona", name: "Pasta with chicken", price: 7000 },
-  { vendorId: "v_perozona", name: "Chicken and chips", price: 6500 },
-  { vendorId: "v_perozona", name: "Jollof rice and chicken", price: 6000 },
+
+  { vendorId: "v_bite_more", name: "Chicken Pie", price: 1000 },
+  { vendorId: "v_bite_more", name: "Meat Pie", price: 800 },
+  { vendorId: "v_bite_more", name: "Sauce", price: 700 },
+  { vendorId: "v_bite_more", name: "Scotch Egg", price: 500 },
+  { vendorId: "v_bite_more", name: "Donut", price: 500 },
+  { vendorId: "v_bite_more", name: "Croissant", price: 500 },
+  { vendorId: "v_bite_more", name: "Chicken Pepper", price: 3000 },
+  { vendorId: "v_bite_more", name: "Fried Chicken", price: 2000 },
+  { vendorId: "v_bite_more", name: "Fried Pepper Chicken", price: 2500 },
+  { vendorId: "v_bite_more", name: "Goat Meat", price: 1800 },
+  { vendorId: "v_bite_more", name: "Hake Fish (Small)", price: 4000 },
+  { vendorId: "v_bite_more", name: "Hake Fish (Large)", price: 4500 },
+  { vendorId: "v_bite_more", name: "Dry Fish", price: 3000 },
+  { vendorId: "v_bite_more", name: "Turkey (Medium)", price: 5000 },
+  { vendorId: "v_bite_more", name: "Turkey (Large)", price: 6000 },
+  { vendorId: "v_bite_more", name: "Beef", price: 1200 },
+  { vendorId: "v_bite_more", name: "Assorted", price: 1500 },
+  { vendorId: "v_bite_more", name: "Ponmo", price: 500 },
+  { vendorId: "v_bite_more", name: "Moi Moi", price: 1000 },
+  { vendorId: "v_bite_more", name: "1 Portion of Rice", price: 1000 },
+  { vendorId: "v_bite_more", name: "Ofada with Sauce", price: 1500 },
+  { vendorId: "v_bite_more", name: "Spaghetti", price: 700 },
+  { vendorId: "v_bite_more", name: "Rice and Beans Portion", price: 1200 },
+  { vendorId: "v_bite_more", name: "Bean Porridge", price: 800 },
+  { vendorId: "v_bite_more", name: "Yam Porridge", price: 800 },
+  { vendorId: "v_bite_more", name: "Plantain", price: 1000 },
+  { vendorId: "v_bite_more", name: "Semo", price: 400 },
+  { vendorId: "v_bite_more", name: "Eba", price: 400 },
+  { vendorId: "v_bite_more", name: "Iyan", price: 500 },
+  { vendorId: "v_bite_more", name: "Swallow Portion", price: 500 },
+  { vendorId: "v_bite_more", name: "Takeaway", price: 250 },
+  { vendorId: "v_bite_more", name: "Coke Pet", price: 600 },
+  { vendorId: "v_bite_more", name: "Coke Bottle", price: 500 },
+  { vendorId: "v_bite_more", name: "Hollandia", price: 3500 },
+  { vendorId: "v_bite_more", name: "Five Alive", price: 3000 },
+  { vendorId: "v_bite_more", name: "Chivita", price: 3000 },
+  { vendorId: "v_bite_more", name: "Monster", price: 1700 },
+  { vendorId: "v_bite_more", name: "Predator", price: 1000 },
+  { vendorId: "v_bite_more", name: "Sardine", price: 1200 },
+  { vendorId: "v_bite_more", name: "Loaf", price: 1500 },
+  { vendorId: "v_bite_more", name: "Ice Cream (Small)", price: 1000 },
+  { vendorId: "v_bite_more", name: "Ice Cream (Medium)", price: 2000 },
+  { vendorId: "v_bite_more", name: "Ice Cream (1 Litre)", price: 3000 },
+  { vendorId: "v_bite_more", name: "Fura", price: 3500 },
+  { vendorId: "v_bite_more", name: "Tito Yogurt", price: 2700 },
+
+  { vendorId: "v_brent", name: "Fried Chicken", price: 3000 },
+  { vendorId: "v_brent", name: "Pepper Chicken", price: 3000 },
+  { vendorId: "v_brent", name: "Goat Meat", price: 1200 },
+  { vendorId: "v_brent", name: "Beef", price: 500 },
+  { vendorId: "v_brent", name: "Small Zoza", price: 500 },
+  { vendorId: "v_brent", name: "Big Zoza", price: 1800 },
+  { vendorId: "v_brent", name: "Dry Fish", price: 1000 },
+  { vendorId: "v_brent", name: "Titus Fish", price: 2500 },
+  { vendorId: "v_brent", name: "Assorted", price: 500 },
+  { vendorId: "v_brent", name: "Hake Fish", price: 3000 },
+  { vendorId: "v_brent", name: "Snail (Small)", price: 1000 },
+  { vendorId: "v_brent", name: "Snail (Large)", price: 1200 },
+  { vendorId: "v_brent", name: "Ponmo", price: 300 },
+  { vendorId: "v_brent", name: "Boiled Egg", price: 300 },
+  { vendorId: "v_brent", name: "Meat Pie", price: 750 },
+  { vendorId: "v_brent", name: "Chicken Pie", price: 800 },
+  { vendorId: "v_brent", name: "Fish Pie", price: 750 },
+  { vendorId: "v_brent", name: "Doughnut", price: 500 },
+  { vendorId: "v_brent", name: "Beef Roll", price: 500 },
+  { vendorId: "v_brent", name: "Croissant", price: 700 },
+  { vendorId: "v_brent", name: "Brent Roll", price: 650 },
+  { vendorId: "v_brent", name: "Cinnamon Roll", price: 500 },
+  { vendorId: "v_brent", name: "Ofada with Sauce", price: 1500 },
+  { vendorId: "v_brent", name: "White Rice", price: 300 },
+  { vendorId: "v_brent", name: "Fried Rice", price: 600 },
+  { vendorId: "v_brent", name: "Jollof Rice", price: 600 },
+  { vendorId: "v_brent", name: "Pasta", price: 500 },
+  { vendorId: "v_brent", name: "Efo", price: 500 },
+  { vendorId: "v_brent", name: "Egusi", price: 500 },
+  { vendorId: "v_brent", name: "Coke", price: 500 },
+  { vendorId: "v_brent", name: "TJ Yogurt (Small)", price: 2500 },
+  { vendorId: "v_brent", name: "TJ Yogurt (Large)", price: 3000 },
+
+  { vendorId: "v_chicken_republic", name: "Refuel Meal", price: 2400 },
+  { vendorId: "v_chicken_republic", name: "Refuel Max", price: 3300 },
+  { vendorId: "v_chicken_republic", name: "Junior Citizens Meal", price: 3900 },
+  { vendorId: "v_chicken_republic", name: "Junior Citizens Burger Meal", price: 2500 },
+  { vendorId: "v_chicken_republic", name: "Smokey Meal", price: 4000 },
+  { vendorId: "v_chicken_republic", name: "Chief Burger Meal", price: 4000 },
+  { vendorId: "v_chicken_republic", name: "Double Chief Burger Meal", price: 5200 },
+  { vendorId: "v_chicken_republic", name: "Double Cheeseburger Meal", price: 4000 },
+  { vendorId: "v_chicken_republic", name: "Double Cheeseburger", price: 7700 },
+  { vendorId: "v_chicken_republic", name: "Chicken Pie", price: 1000 },
+  { vendorId: "v_chicken_republic", name: "Meat Pie", price: 1000 },
+  { vendorId: "v_chicken_republic", name: "Ice Cream Cup (Small)", price: 800 },
+  { vendorId: "v_chicken_republic", name: "Ice Cream Cup (Regular)", price: 1300 },
+  { vendorId: "v_chicken_republic", name: "Ice Cream Cup (Medium)", price: 1800 },
+  { vendorId: "v_chicken_republic", name: "Ice Cream Cup (Large)", price: 2100 },
+  { vendorId: "v_chicken_republic", name: "Coleslaw", price: 800 },
+  { vendorId: "v_chicken_republic", name: "Dodo Cubes", price: 800 },
+  { vendorId: "v_chicken_republic", name: "Moi Moi", price: 1200 },
+  { vendorId: "v_chicken_republic", name: "Fried Rice (Regular)", price: 1500 },
+  { vendorId: "v_chicken_republic", name: "Fried Rice (Large)", price: 2100 },
+  { vendorId: "v_chicken_republic", name: "Fried Rice (Jumbo)", price: 3100 },
+  { vendorId: "v_chicken_republic", name: "Jollof Rice (Regular)", price: 1500 },
+  { vendorId: "v_chicken_republic", name: "Jollof Rice (Large)", price: 2100 },
+  { vendorId: "v_chicken_republic", name: "Jollof Rice (Jumbo)", price: 3100 },
+  { vendorId: "v_chicken_republic", name: "Chips (Regular)", price: 2200 },
+  { vendorId: "v_chicken_republic", name: "Chips (Large)", price: 2800 },
+  { vendorId: "v_chicken_republic", name: "Chips (Jumbo)", price: 4400 },
+  { vendorId: "v_chicken_republic", name: "Water", price: 500 },
+  { vendorId: "v_chicken_republic", name: "Coke PET Drink", price: 800 },
+  { vendorId: "v_chicken_republic", name: "Predator Energy", price: 800 },
+  { vendorId: "v_chicken_republic", name: "Monster Energy", price: 1500 },
+  { vendorId: "v_chicken_republic", name: "Lancers", price: 800 },
+  { vendorId: "v_chicken_republic", name: "5 Alive Pulp", price: 1500 },
 ];
 
 type SeedOrder = {
@@ -474,7 +473,7 @@ async function syncFoodVendorCatalog(db: Firestore, settings: Record<string, unk
     .set({ foodVendorCatalogVersion: 2 }, { merge: true });
 }
 
-async function addAdditionalFoodVendors(db: Firestore) {
+async function addAdditionalFoodVendors(db: Firestore, fromVersion = 0) {
   const [vendorsSnap, menusSnap] = await Promise.all([
     db.collection(COLLECTIONS.vendors).get(),
     db.collection(COLLECTIONS.menuItems).get(),
@@ -503,20 +502,28 @@ async function addAdditionalFoodVendors(db: Firestore) {
     }
   });
 
-  const existingMenusByVendor = new Map<string, Set<string>>();
+  const existingMenusByVendor = new Map<string, Map<string, QueryDocumentSnapshot>>();
+  const sortByVendor = new Map<string, number>();
   for (const doc of menusSnap.docs) {
     const vendorId = String(doc.get("vendorId") ?? "");
-    const names = existingMenusByVendor.get(vendorId) ?? new Set<string>();
-    names.add(normalizeVendorName(String(doc.get("name") ?? "")));
-    existingMenusByVendor.set(vendorId, names);
+    const byName = existingMenusByVendor.get(vendorId) ?? new Map<string, QueryDocumentSnapshot>();
+    byName.set(normalizeVendorName(String(doc.get("name") ?? "")), doc);
+    existingMenusByVendor.set(vendorId, byName);
+    sortByVendor.set(vendorId, Math.max(sortByVendor.get(vendorId) ?? 0, Number(doc.get("sort") ?? 0)));
   }
 
-  const sortByVendor = new Map<string, number>();
-  ADDITIONAL_FOOD_MENU.forEach((item, index) => {
+  ADDITIONAL_FOOD_MENU.forEach((item) => {
     const vendorId = vendorIds.get(item.vendorId)!;
-    const sort = sortByVendor.get(vendorId) ?? 0;
-    sortByVendor.set(vendorId, sort + 1);
-    if (existingMenusByVendor.get(vendorId)?.has(normalizeVendorName(item.name))) return;
+    const byName = existingMenusByVendor.get(vendorId) ?? new Map<string, QueryDocumentSnapshot>();
+    const existing = byName.get(normalizeVendorName(item.name));
+    if (existing) {
+      operations.push((batch) =>
+        batch.set(existing.ref, { name: item.name, price: item.price, vendorId }, { merge: true }),
+      );
+      return;
+    }
+    const sort = (sortByVendor.get(vendorId) ?? 0) + 1;
+    sortByVendor.set(vendorId, sort);
     operations.push((batch) =>
       batch.set(db.collection(COLLECTIONS.menuItems).doc(`${vendorId}_menu_${sort}`), {
         vendorId,
@@ -537,7 +544,7 @@ async function addAdditionalFoodVendors(db: Firestore) {
   await db
     .collection(COLLECTIONS.settings)
     .doc(SETTINGS_DOC)
-    .set({ foodVendorCatalogVersion: 4 }, { merge: true });
+    .set({ foodVendorCatalogVersion: 5 }, { merge: true });
 }
 
 async function seedOrders(
@@ -713,7 +720,7 @@ async function runSeed() {
 
     const catalogVersion = Number(settingsSnap.get("foodVendorCatalogVersion") ?? 0);
     if (catalogVersion < 2) await syncFoodVendorCatalog(db, settingsSnap.data() ?? {});
-    if (catalogVersion < 4) await addAdditionalFoodVendors(db);
+    if (catalogVersion < 5) await addAdditionalFoodVendors(db, catalogVersion);
   }
 
   const existingOrders = await db.collection(COLLECTIONS.orders).limit(1).get();
