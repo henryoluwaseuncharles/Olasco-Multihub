@@ -120,26 +120,40 @@ export function VendorFormButton({ vendor }: { vendor?: Vendor }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
+  const [preview, setPreview] = useState<string | null>(null);
+  const [removeCurrent, setRemoveCurrent] = useState(false);
+
+  const onFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    if (!file) {
+      setPreview(null);
+      return;
+    }
+    const prepared = await compressAdminImage(file);
+    if (!prepared.ok) {
+      setError(prepared.error);
+      event.currentTarget.value = "";
+      setPreview(null);
+      return;
+    }
+    setError("");
+    setPreview(prepared.dataUrl);
+    setRemoveCurrent(false);
+  };
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     setError("");
-startTransition(async () => {
+    startTransition(async () => {
       try {
         let image = vendor?.image ?? null;
-        const imageFile = data.get("imageFile");
-        if (imageFile instanceof File && imageFile.size > 0) {
-          const prepared = await compressAdminImage(imageFile);
-          if (!prepared.ok) {
-            setError(prepared.error);
-            return;
-          }
-          image = prepared.dataUrl;
-        } else if (data.get("removeImage") === "on") {
+        if (preview) {
+          image = preview;
+        } else if (removeCurrent) {
           image = null;
         }
-  
+
         const result = await saveVendor({
           id: vendor?.id,
           name: String(data.get("name") ?? ""),
@@ -169,12 +183,15 @@ startTransition(async () => {
     });
   };
 
+  const currentImage = !removeCurrent ? vendor?.image : null;
+  const shownImage = preview ?? currentImage ?? null;
+
   return (
     <>
       <button
         type="button"
         className={vendor ? "btn btn-sm btn-ghost" : "btn btn-primary btn-sm"}
-        onClick={() => { setError(""); setOpen(true); }}
+        onClick={() => { setError(""); setPreview(null); setRemoveCurrent(false); setOpen(true); }}
       >
         {vendor ? "Edit" : "+ Add vendor"}
       </button>
@@ -192,7 +209,7 @@ startTransition(async () => {
           <div className="field-row">
             <div className="field">
               <label htmlFor="v-cuisine">Cuisine</label>
-              <input id="v-cuisine" name="cuisine" className="input" defaultValue={vendor?.cuisine ?? ""} placeholder="Local, Fast food…" required />
+              <input id="v-cuisine" name="cuisine" className="input" defaultValue={vendor?.cuisine ?? ""} placeholder="Local, Fast food?" required />
             </div>
             <div className="field">
               <label htmlFor="v-eta">Delivery time (min)</label>
@@ -201,25 +218,28 @@ startTransition(async () => {
           </div>
           <div className="field">
             <label htmlFor="v-emoji">Icon (emoji)</label>
-            <input id="v-emoji" name="emoji" className="input" defaultValue={vendor?.emoji ?? "🍽️"} maxLength={4} />
+            <input id="v-emoji" name="emoji" className="input" defaultValue={vendor?.emoji ?? "???"} maxLength={4} />
           </div>
           <div className="field">
             <label htmlFor="v-image">Restaurant image</label>
-            <input id="v-image" name="imageFile" className="input" type="file" accept="image/jpeg,image/jpg,image/png,image/webp,image/heic,image/heif" />
-            {vendor?.image ? (
-              <>
-                <img src={vendor.image} alt={`${vendor.name} current`} className="admin-image-preview" />
-                <label className="checkbox-label">
-                  <input type="checkbox" name="removeImage" /> Remove current image
-                </label>
-              </>
+            <input id="v-image" name="imageFile" className="input" type="file" accept="image/jpeg,image/jpg,image/png,image/webp,image/heic,image/heif" onChange={onFileChange} />
+            {shownImage ? (
+              <div className="admin-image-preview-wrap">
+                <img src={shownImage} alt={vendor?.name ?? "Restaurant preview"} className="admin-image-preview" />
+                {preview ? <span className="hint">New photo selected</span> : null}
+              </div>
+            ) : null}
+            {vendor?.image && !preview ? (
+              <label className="checkbox-label">
+                <input type="checkbox" checked={removeCurrent} onChange={(e) => setRemoveCurrent(e.target.checked)} /> Remove current image
+              </label>
             ) : null}
             <span className="hint">JPG, PNG, WebP, or iPhone HEIC up to 20 MB. Resized and compressed automatically.</span>
           </div>
           <FormError message={error} />
           <div className="modal-actions">
             <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
-            <button className="btn btn-primary" disabled={pending}>{pending ? "Saving…" : "Save vendor"}</button>
+            <button className="btn btn-primary" disabled={pending}>{pending ? "Saving?" : "Save vendor"}</button>
           </div>
         </form>
       </Modal>
