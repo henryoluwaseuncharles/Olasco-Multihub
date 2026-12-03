@@ -125,34 +125,47 @@ export function VendorFormButton({ vendor }: { vendor?: Vendor }) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     setError("");
-    startTransition(async () => {
-      let image = vendor?.image ?? null;
-      const imageFile = data.get("imageFile");
-      if (imageFile instanceof File && imageFile.size > 0) {
-        const prepared = await compressAdminImage(imageFile);
-        if (!prepared.ok) {
-          setError(prepared.error);
+startTransition(async () => {
+      try {
+        let image = vendor?.image ?? null;
+        const imageFile = data.get("imageFile");
+        if (imageFile instanceof File && imageFile.size > 0) {
+          const prepared = await compressAdminImage(imageFile);
+          if (!prepared.ok) {
+            setError(prepared.error);
+            return;
+          }
+          image = prepared.dataUrl;
+        } else if (data.get("removeImage") === "on") {
+          image = null;
+        }
+  
+        const result = await saveVendor({
+          id: vendor?.id,
+          name: String(data.get("name") ?? ""),
+          cuisine: String(data.get("cuisine") ?? ""),
+          eta: String(data.get("eta") ?? ""),
+          emoji: String(data.get("emoji") ?? ""),
+          image: image ?? "",
+        });
+        if (!result.ok) {
+          setError(result.error);
           return;
         }
-        image = prepared.dataUrl;
-      } else if (data.get("removeImage") === "on") {
-        image = null;
+        setOpen(false);
+        window.location.reload();
+      } catch (error) {
+        const message = String(error instanceof Error ? error.message : error);
+        if (
+          message.includes("Failed to find Server Action") ||
+          message.includes("was not found on the server") ||
+          message.includes("older or newer deployment")
+        ) {
+          window.location.reload();
+          return;
+        }
+        setError("This page was updated. Please refresh and try again.");
       }
-
-      const result = await saveVendor({
-        id: vendor?.id,
-        name: String(data.get("name") ?? ""),
-        cuisine: String(data.get("cuisine") ?? ""),
-        eta: String(data.get("eta") ?? ""),
-        emoji: String(data.get("emoji") ?? ""),
-        image: image ?? "",
-      });
-      if (!result.ok) {
-        setError(result.error);
-        return;
-      }
-      setOpen(false);
-      window.location.reload();
     });
   };
 
@@ -223,20 +236,33 @@ export function MenuItemFormButton({ vendorId, item }: { vendorId: string; item?
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     setError("");
-    startTransition(async () => {
-      const result = await saveMenuItem({
-        id: item?.id,
-        vendorId,
-        name: String(data.get("name") ?? ""),
-        description: String(data.get("description") ?? ""),
-        price: Number(data.get("price") ?? 0),
-      });
-      if (!result.ok) {
-        setError(result.error);
-        return;
+startTransition(async () => {
+      try {
+        const result = await saveMenuItem({
+          id: item?.id,
+          vendorId,
+          name: String(data.get("name") ?? ""),
+          description: String(data.get("description") ?? ""),
+          price: Number(data.get("price") ?? 0),
+        });
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        setOpen(false);
+        window.location.reload();
+      } catch (error) {
+        const message = String(error instanceof Error ? error.message : error);
+        if (
+          message.includes("Failed to find Server Action") ||
+          message.includes("was not found on the server") ||
+          message.includes("older or newer deployment")
+        ) {
+          window.location.reload();
+          return;
+        }
+        setError("This page was updated. Please refresh and try again.");
       }
-      setOpen(false);
-      window.location.reload();
     });
   };
 
@@ -325,24 +351,37 @@ export function ProductFormButton({ product }: { product?: Product }) {
     if (uploading) return;
     const data = new FormData(event.currentTarget);
     setError("");
-    startTransition(async () => {
-      const result = await saveProduct({
-        id: product?.id,
-        name: String(data.get("name") ?? ""),
-        category: String(data.get("category") ?? "Others"),
-        price: Number(data.get("price") ?? 0),
-        stock: Number(data.get("stock") ?? 0),
-        emoji: String(data.get("emoji") ?? "📦"),
-        image: images[0] ?? null,
-        images,
-        description: String(data.get("description") ?? ""),
-      });
-      if (!result.ok) {
-        setError(result.error);
-        return;
+startTransition(async () => {
+      try {
+        const result = await saveProduct({
+          id: product?.id,
+          name: String(data.get("name") ?? ""),
+          category: String(data.get("category") ?? "Others"),
+          price: Number(data.get("price") ?? 0),
+          stock: Number(data.get("stock") ?? 0),
+          emoji: String(data.get("emoji") ?? "📦"),
+          image: images[0] ?? null,
+          images,
+          description: String(data.get("description") ?? ""),
+        });
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        setOpen(false);
+        window.location.reload();
+      } catch (error) {
+        const message = String(error instanceof Error ? error.message : error);
+        if (
+          message.includes("Failed to find Server Action") ||
+          message.includes("was not found on the server") ||
+          message.includes("older or newer deployment")
+        ) {
+          window.location.reload();
+          return;
+        }
+        setError("This page was updated. Please refresh and try again.");
       }
-      setOpen(false);
-      window.location.reload();
     });
   };
 
@@ -448,20 +487,33 @@ export function RiderFormButton({ rider }: { rider?: Rider }) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     setError("");
-    startTransition(async () => {
-      const result = await saveRider({
-        id: rider?.id,
-        name: String(data.get("name") ?? ""),
-        phone: String(data.get("phone") ?? ""),
-        vehicle: String(data.get("vehicle") ?? "Motorbike"),
-        status: String(data.get("status") ?? "available"),
-      });
-      if (!result.ok) {
-        setError(result.error);
-        return;
+startTransition(async () => {
+      try {
+        const result = await saveRider({
+          id: rider?.id,
+          name: String(data.get("name") ?? ""),
+          phone: String(data.get("phone") ?? ""),
+          vehicle: String(data.get("vehicle") ?? "Motorbike"),
+          status: String(data.get("status") ?? "available"),
+        });
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        setOpen(false);
+        window.location.reload();
+      } catch (error) {
+        const message = String(error instanceof Error ? error.message : error);
+        if (
+          message.includes("Failed to find Server Action") ||
+          message.includes("was not found on the server") ||
+          message.includes("older or newer deployment")
+        ) {
+          window.location.reload();
+          return;
+        }
+        setError("This page was updated. Please refresh and try again.");
       }
-      setOpen(false);
-      window.location.reload();
     });
   };
 

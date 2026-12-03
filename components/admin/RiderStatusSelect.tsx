@@ -19,8 +19,25 @@ export function RiderStatusSelect({ riderId, status }: { riderId: string; status
         const next = event.target.value;
         setValue(next);
         startTransition(async () => {
-          await setRiderStatus(riderId, next);
-          router.refresh();
+          try {
+            const result = await setRiderStatus(riderId, next);
+            if (result && !result.ok) {
+              setValue(status);
+              return;
+            }
+            router.refresh();
+          } catch (error) {
+            const message = String(error instanceof Error ? error.message : error);
+            if (
+              message.includes("Failed to find Server Action") ||
+              message.includes("was not found on the server") ||
+              message.includes("older or newer deployment")
+            ) {
+              window.location.reload();
+              return;
+            }
+            setValue(status);
+          }
         });
       }}
     >

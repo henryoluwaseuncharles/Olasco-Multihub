@@ -35,12 +35,25 @@ export function OrderControls({
     if (confirmText && !window.confirm(confirmText)) return;
     setError("");
     startTransition(async () => {
-      const result = await action();
-      if (!result.ok) {
-        setError(result.error ?? "Something went wrong.");
-        return;
+      try {
+        const result = await action();
+        if (!result.ok) {
+          setError(result.error ?? "Something went wrong.");
+          return;
+        }
+        router.refresh();
+      } catch (error) {
+        const message = String(error instanceof Error ? error.message : error);
+        if (
+          message.includes("Failed to find Server Action") ||
+          message.includes("was not found on the server") ||
+          message.includes("older or newer deployment")
+        ) {
+          window.location.reload();
+          return;
+        }
+        setError("This page was updated. Please refresh and try again.");
       }
-      router.refresh();
     });
   };
 

@@ -20,12 +20,25 @@ export function SettingsForm({ settings }: { settings: Settings }) {
     setError("");
     setMessage("");
     startTransition(async () => {
-      const result = await saveSettings(values);
-      if (!result.ok) {
-        setError(result.error);
-        return;
+      try {
+        const result = await saveSettings(values);
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        setMessage("Settings saved.");
+      } catch (error) {
+        const message = String(error instanceof Error ? error.message : error);
+        if (
+          message.includes("Failed to find Server Action") ||
+          message.includes("was not found on the server") ||
+          message.includes("older or newer deployment")
+        ) {
+          window.location.reload();
+          return;
+        }
+        setError("This page was updated. Please refresh and try again.");
       }
-      setMessage("Settings saved.");
     });
   };
 
