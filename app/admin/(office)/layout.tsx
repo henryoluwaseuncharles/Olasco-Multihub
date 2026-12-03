@@ -13,7 +13,7 @@ export default async function AdminOfficeLayout({ children }: { children: React.
       <AdminSidebar />
       <main className="admin-main">
         <AdminIdleLock />
-        <AutoRefresh interval={10000} />
+        <AutoRefresh interval={60000} />
         {children}
       </main>
     </div>

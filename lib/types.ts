@@ -14,9 +14,9 @@ export const TYPE_LABEL: Record<OrderType, string> = {
 };
 
 export const TYPE_ICON: Record<OrderType, string> = {
-  food: "🍽️",
-  parcel: "📦",
-  appliance: "📺",
+  food: "???",
+  parcel: "??",
+  appliance: "??",
 };
 
 export function isFinal(status: string) {
@@ -124,8 +124,7 @@ export type Rider = {
 export type Settings = {
   whatsapp: string;
   businessAddress: string;
-  adminPin: string;
 };
 
-/** Settings safe to send to the browser — everything except the admin PIN. */
-export type PublicSettings = Omit<Settings, "adminPin">;
+/** Public settings exposed to the customer app. */
+export type PublicSettings = Settings;

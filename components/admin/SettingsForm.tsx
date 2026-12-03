@@ -71,30 +71,6 @@ export function SettingsForm({ settings }: { settings: Settings }) {
             />
           </div>
         </section>
-
-        <section className="admin-card">
-          <div className="admin-card-head">
-            <div>
-              <h2>Security</h2>
-              <p>Used to open the Admin Office</p>
-            </div>
-          </div>
-          <div className="field">
-            <label htmlFor="s-adminPin">Admin PIN</label>
-            <input
-              id="s-adminPin"
-              className="input"
-              type="password"
-              autoComplete="new-password"
-              value={values.adminPin}
-              onChange={(event) => update("adminPin", event.target.value)}
-              required
-              minLength={4}
-              maxLength={12}
-            />
-            <span className="hint">Minimum 4 characters. Share only with office staff.</span>
-          </div>
-        </section>
       </div>
 
       {message ? (
@@ -110,7 +86,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
 
       <div className="settings-actions">
         <button className="btn btn-primary" disabled={pending}>
-          {pending ? "Saving…" : "Save settings"}
+          {pending ? "Saving?" : "Save settings"}
         </button>
       </div>
 

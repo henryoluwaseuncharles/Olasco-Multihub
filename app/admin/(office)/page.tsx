@@ -1,32 +1,15 @@
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/Icon";
 import { OrdersTable } from "@/components/admin/OrdersTable";
-import { listOrders, listRiders } from "@/lib/data";
-import { naira, orderDayKey, timeAgo } from "@/lib/format";
-import { isFinal, TYPE_LABEL, type OrderType } from "@/lib/types";
+import { getDashboardData } from "@/lib/data";
+import { naira, timeAgo } from "@/lib/format";
+import { TYPE_LABEL, type OrderType } from "@/lib/types";
 
-export const metadata = { title: "Dashboard · Olasco Admin" };
+export const metadata = { title: "Dashboard ? Olasco Admin" };
 
 export default async function AdminDashboardPage() {
-  const [orders, riders] = await Promise.all([listOrders(), listRiders()]);
-
-  const counts: Record<OrderType, number> = { food: 0, parcel: 0, appliance: 0 };
-  for (const order of orders) {
-    if (order.status === "Cancelled") continue;
-    counts[order.type] = (counts[order.type] ?? 0) + 1;
-  }
-
-  const today = orderDayKey(Date.now());
-  const todayCount = orders.filter(
-    (order) => orderDayKey(order.createdAt) === today,
-  ).length;
-  const active = orders.filter((order) => !isFinal(order.status)).length;
-  const awaiting = orders.filter((order) => order.status === "New");
-  const revenue = orders
-    .filter((order) => order.status !== "Cancelled")
-    .reduce((sum, order) => sum + order.total, 0);
-  const availableRiders = riders.filter((rider) => rider.status === "available").length;
-  const recent = [...orders].sort((a, b) => b.createdAt - a.createdAt).slice(0, 6);
+  const data = await getDashboardData();
+  const { counts, todayCount, active, awaiting, revenue, availableRiders, totalRiders, recent } = data;
   const maxCount = Math.max(1, counts.food, counts.parcel, counts.appliance);
 
   const stats: { label: string; value: string; icon: IconName; note: string; tone: string }[] = [
@@ -36,7 +19,7 @@ export default async function AdminDashboardPage() {
     { label: "Total revenue", value: naira(revenue), icon: "wallet", note: "Excluding cancelled", tone: "tone-green" },
     {
       label: "Riders available",
-      value: `${availableRiders}/${riders.length}`,
+      value: `${availableRiders}/${totalRiders}`,
       icon: "users",
       note: "Ready for jobs",
       tone: "tone-dark",
@@ -123,7 +106,7 @@ export default async function AdminDashboardPage() {
 
           {awaiting.length === 0 ? (
             <div className="attention-empty">
-              <span>🎉</span>
+              <span>??</span>
               <b>All caught up</b>
               <p>Every new order has been picked up.</p>
             </div>
@@ -132,14 +115,14 @@ export default async function AdminDashboardPage() {
               {awaiting.slice(0, 5).map((order) => (
                 <li key={order.id}>
                   <span className={`attention-icon ${order.type}`}>
-                    {order.type === "food" ? "🍽️" : order.type === "parcel" ? "📦" : "📺"}
+                    {order.type === "food" ? "???" : order.type === "parcel" ? "??" : "??"}
                   </span>
                   <div className="attention-copy">
                     <b>
-                      {order.orderNo} · {TYPE_LABEL[order.type]}
+                      {order.orderNo} ? {TYPE_LABEL[order.type]}
                     </b>
                     <span>
-                      {order.customerName} · {timeAgo(order.createdAt)} · {naira(order.total)}
+                      {order.customerName} ? {timeAgo(order.createdAt)} ? {naira(order.total)}
                     </span>
                   </div>
                   <Link href={`/admin/orders/${order.orderNo}`} className="btn btn-sm btn-primary">
@@ -162,7 +145,7 @@ export default async function AdminDashboardPage() {
             All orders <Icon name="chevron-right" size={15} />
           </Link>
         </div>
-        <OrdersTable orders={recent} empty="No orders yet — place one from the customer app." />
+        <OrdersTable orders={recent} empty="No orders yet ? place one from the customer app." />
       </section>
     </div>
   );

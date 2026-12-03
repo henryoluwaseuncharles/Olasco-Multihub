@@ -1,3 +1,4 @@
+import { AggregateField, type Query, type QuerySnapshot } from "firebase-admin/firestore";
 import {
   FALLBACK_MENU,
   FALLBACK_PRODUCTS,
@@ -19,14 +20,14 @@ import type {
   Settings,
   Vendor,
 } from "./types";
+import { isFinal } from "./types";
 
 export const DEFAULT_SETTINGS: Settings = {
   whatsapp: "08071472771",
   businessAddress: "Ogbomoso, Oyo State",
-  adminPin: "1234",
 };
 
-const TEXT_KEYS = ["whatsapp", "businessAddress", "adminPin"] as const;
+const TEXT_KEYS = ["whatsapp", "businessAddress"] as const;
 
 type Doc = Record<string, unknown>;
 
@@ -50,27 +51,23 @@ async function withQuotaFallback<T>(read: () => Promise<T>, fallback: T): Promis
   }
 }
 
-/** Security-sensitive read: never substitutes the demo PIN when Firestore is down. */
-export async function getSettingsStrict(): Promise<Settings> {
-  await ensureSeeded();
-  const snap = await getFirestoreDb().collection(COLLECTIONS.settings).doc(SETTINGS_DOC).get();
-  const stored = (snap.data() ?? {}) as Doc;
-  const settings = { ...DEFAULT_SETTINGS } as Record<string, string>;
-  for (const key of TEXT_KEYS) {
-    const value = stored[key];
-    if (typeof value === "string" && value !== "") settings[key] = value;
-  }
-  return settings as Settings;
-}
-
 export async function getSettings(): Promise<Settings> {
-  return withQuotaFallback(() => getSettingsStrict(), FALLBACK_SETTINGS);
+  return withQuotaFallback(async () => {
+    await ensureSeeded();
+    const snap = await getFirestoreDb().collection(COLLECTIONS.settings).doc(SETTINGS_DOC).get();
+    const stored = (snap.data() ?? {}) as Doc;
+    const settings: Settings = { whatsapp: FALLBACK_SETTINGS.whatsapp, businessAddress: FALLBACK_SETTINGS.businessAddress };
+    for (const key of TEXT_KEYS) {
+      const value = stored[key];
+      if (typeof value === "string" && value.trim()) settings[key] = value.trim();
+    }
+    return settings;
+  }, FALLBACK_SETTINGS);
 }
 
-/** Settings for the customer app — strips the admin PIN before it reaches the browser. */
+/** Settings for the customer app. */
 export async function getPublicSettings(): Promise<PublicSettings> {
-  const { adminPin: _adminPin, ...publicSettings } = await getSettings();
-  return publicSettings;
+  return getSettings();
 }
 
 export async function listVendors(): Promise<Vendor[]> {
@@ -203,20 +200,31 @@ function toOrderRow(
 async function loadOrders(filters: { type?: string; status?: string; q?: string } = {}) {
   await ensureSeeded();
   const db = getFirestoreDb();
-  const [ordersSnap, vendors, riders] = await Promise.all([
-    db.collection(COLLECTIONS.orders).get(),
-    listVendors(),
-    listRiders(),
-  ]);
+  const type = filters.type && filters.type !== "all" ? filters.type : null;
+  const status = filters.status && filters.status !== "all" ? filters.status : null;
+  const query = filters.q?.trim().toLowerCase() ?? "";
 
+  let ordersQuery: Query = db.collection(COLLECTIONS.orders);
+  if (type) ordersQuery = ordersQuery.where("type", "==", type);
+  if (status) ordersQuery = ordersQuery.where("status", "==", status);
+  ordersQuery = ordersQuery.orderBy("createdAt", "desc");
+  if (!query) ordersQuery = ordersQuery.limit(200);
+
+  let ordersSnap: QuerySnapshot;
+  try {
+    ordersSnap = await ordersQuery.get();
+  } catch {
+    // Fallback for missing index or transient query issues.
+    ordersSnap = await db.collection(COLLECTIONS.orders).get();
+  }
+
+  const [vendors, riders] = await Promise.all([listVendors(), listRiders()]);
   const vendorMap = new Map(vendors.map((vendor) => [vendor.id, vendor]));
   const riderMap = new Map(riders.map((rider) => [rider.id, rider]));
 
-  const query = filters.q?.trim().toLowerCase() ?? "";
   let rows = ordersSnap.docs.map((doc) => toOrderRow(doc.id, doc.data() as Doc, vendorMap, riderMap));
-
-  if (filters.type && filters.type !== "all") rows = rows.filter((row) => row.type === filters.type);
-  if (filters.status && filters.status !== "all") rows = rows.filter((row) => row.status === filters.status);
+  if (type) rows = rows.filter((row) => row.type === type);
+  if (status) rows = rows.filter((row) => row.status === status);
   if (query) {
     rows = rows.filter(
       (row) =>
@@ -313,4 +321,104 @@ export async function orderTypeCounts(): Promise<Record<OrderType, number>> {
     counts[order.type] = (counts[order.type] ?? 0) + 1;
   }
   return counts;
+}
+
+
+export type DashboardData = {
+  counts: Record<OrderType, number>;
+  todayCount: number;
+  active: number;
+  awaiting: OrderRow[];
+  revenue: number;
+  availableRiders: number;
+  totalRiders: number;
+  recent: OrderRow[];
+};
+
+export async function getDashboardData(): Promise<DashboardData> {
+  return withQuotaFallback(async () => {
+    await ensureSeeded();
+    const db = getFirestoreDb();
+    const orders = db.collection(COLLECTIONS.orders);
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+
+    try {
+      const [riders, recentSnap, awaitingSnap, typeCounts, todayAgg, activeAgg, revenueAgg] =
+        await Promise.all([
+          listRiders(),
+          orders.orderBy("createdAt", "desc").limit(6).get(),
+          orders.where("status", "==", "New").orderBy("createdAt", "desc").limit(5).get(),
+          Promise.all(
+            (["food", "parcel", "appliance"] as OrderType[]).map(async (type) => {
+              const [total, cancelled] = await Promise.all([
+                orders.where("type", "==", type).count().get(),
+                orders.where("type", "==", type).where("status", "==", "Cancelled").count().get(),
+              ]);
+              return [type, Math.max(0, total.data().count - cancelled.data().count)] as const;
+            }),
+          ),
+          orders.where("createdAt", ">=", startOfToday).count().get(),
+          orders.where("status", "in", ["New", "Confirmed", "Preparing", "Ready", "Rider assigned", "Picked up", "Out for delivery"]).count().get(),
+          orders.where("status", "!=", "Cancelled").aggregate({ total: AggregateField.sum("total") }).get(),
+        ]);
+
+      const [vendors] = await Promise.all([listVendors()]);
+      const vendorMap = new Map(vendors.map((vendor) => [vendor.id, vendor]));
+      const riderMap = new Map(riders.map((rider) => [rider.id, rider]));
+      const recent = recentSnap.docs.map((doc) => toOrderRow(doc.id, doc.data() as Doc, vendorMap, riderMap));
+      const awaiting = awaitingSnap.docs.map((doc) => toOrderRow(doc.id, doc.data() as Doc, vendorMap, riderMap));
+
+      const counts = { food: 0, parcel: 0, appliance: 0 } as Record<OrderType, number>;
+      for (const [type, count] of typeCounts) counts[type] = count;
+
+      return {
+        counts,
+        todayCount: todayAgg.data().count,
+        active: activeAgg.data().count,
+        awaiting,
+        revenue: Number(revenueAgg.data().total ?? 0),
+        availableRiders: riders.filter((rider) => rider.status === "available").length,
+        totalRiders: riders.length,
+        recent,
+      };
+    } catch {
+      // Fallback: bounded read when aggregate/count queries are unavailable.
+      const [riders, vendors, recentSnap] = await Promise.all([
+        listRiders(),
+        listVendors(),
+        orders.orderBy("createdAt", "desc").limit(120).get(),
+      ]);
+      const vendorMap = new Map(vendors.map((vendor) => [vendor.id, vendor]));
+      const riderMap = new Map(riders.map((rider) => [rider.id, rider]));
+      const rows = recentSnap.docs.map((doc) => toOrderRow(doc.id, doc.data() as Doc, vendorMap, riderMap));
+      const counts: Record<OrderType, number> = { food: 0, parcel: 0, appliance: 0 };
+      for (const row of rows) {
+        if (row.status !== "Cancelled") counts[row.type] = (counts[row.type] ?? 0) + 1;
+      }
+      const todayCount = rows.filter((row) => row.createdAt >= startOfToday).length;
+      const active = rows.filter((row) => !isFinal(row.status)).length;
+      const awaiting = rows.filter((row) => row.status === "New").slice(0, 5);
+      const revenue = rows.filter((row) => row.status !== "Cancelled").reduce((sum, row) => sum + row.total, 0);
+      return {
+        counts,
+        todayCount,
+        active,
+        awaiting,
+        revenue,
+        availableRiders: riders.filter((rider) => rider.status === "available").length,
+        totalRiders: riders.length,
+        recent: rows.slice(0, 6),
+      };
+    }
+  }, {
+    counts: { food: 0, parcel: 0, appliance: 0 },
+    todayCount: 0,
+    active: 0,
+    awaiting: [],
+    revenue: 0,
+    availableRiders: 0,
+    totalRiders: 0,
+    recent: [],
+  });
 }
