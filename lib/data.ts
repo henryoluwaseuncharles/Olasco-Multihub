@@ -243,7 +243,7 @@ async function loadOrders(filters: { type?: string; status?: string; q?: string 
 }
 
 export function listOrders(filters: { type?: string; status?: string; q?: string } = {}) {
-  return loadOrders(filters);
+  return withQuotaFallback(() => loadOrders(filters), []);
 }
 
 export async function getOrderByNo(orderNo: string): Promise<OrderRow | undefined> {
