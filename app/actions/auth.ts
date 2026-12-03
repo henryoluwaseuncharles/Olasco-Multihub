@@ -28,8 +28,17 @@ export async function adminSignInAction(idToken: string) {
       name: decoded.name || email || "Olasco Admin",
     });
     return { ok: true as const, redirectTo: "/admin" };
-  } catch {
-    return { ok: false as const, error: "Could not sign in. Please try again." };
+  } catch (error) {
+    const code =
+      typeof error === "object" && error && "code" in error
+        ? String((error as { code?: unknown }).code)
+        : "";
+    const message = String(error instanceof Error ? error.message : error);
+    console.error("adminSignInAction failed", code, message);
+    if (code.startsWith("auth/")) {
+      return { ok: false as const, error: "Sign-in failed. Please check your account and try again." };
+    }
+    return { ok: false as const, error: `Could not sign in (${code || "unknown"}). Please refresh and try again.` };
   }
 }
 
