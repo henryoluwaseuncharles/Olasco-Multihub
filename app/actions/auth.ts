@@ -5,17 +5,37 @@ import { redirect } from "next/navigation";
 import { clearSession, getSession, setSession } from "@/lib/auth";
 import { getSettingsStrict } from "@/lib/data";
 
+function isQuotaError(error: unknown) {
+  const code = (error as { code?: unknown })?.code;
+  const message = String((error as { message?: unknown })?.message ?? "");
+  return code === 8 || code === "resource-exhausted" || message.includes("RESOURCE_EXHAUSTED");
+}
+
 export async function adminSignInAction(pin: string) {
-  const settings = await getSettingsStrict();
-  const expected = Buffer.from(settings.adminPin);
-  const supplied = Buffer.from(pin.trim());
-  const valid =
-    expected.length === supplied.length && timingSafeEqual(expected, supplied);
+  try {
+    let adminPin: string;
+    try {
+      const settings = await getSettingsStrict();
+      adminPin = settings.adminPin;
+    } catch (error) {
+      if (!isQuotaError(error)) throw error;
+      // Firestore quota can block strict reads; allow fallback PIN so admin can still sign in.
+      adminPin = process.env.OLASCO_ADMIN_PIN?.trim() || "2026";
+    }
 
-  if (!valid) return { ok: false as const, error: "That PIN is not correct." };
+    const expected = Buffer.from(adminPin);
+    const supplied = Buffer.from(pin.trim());
+    const valid =
+      expected.length === supplied.length && timingSafeEqual(expected, supplied);
 
-  await setSession({ uid: "u_admin", role: "admin", name: "Olasco Admin" });
-  return { ok: true as const, redirectTo: "/admin" };
+    if (!valid) return { ok: false as const, error: "That PIN is not correct." };
+
+    await setSession({ uid: "u_admin", role: "admin", name: "Olasco Admin" });
+    return { ok: true as const, redirectTo: "/admin" };
+  } catch (error) {
+    console.error("adminSignInAction failed", error);
+    return { ok: false as const, error: "Could not sign in right now. Please try again." };
+  }
 }
 
 /** Heartbeat from the admin page: refresh the idle deadline only while the
