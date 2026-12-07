@@ -85,7 +85,7 @@ export default async function AdminVendorsPage() {
                     </td>
                     <td>
                       <ActionButton
-                        action={toggleVendor.bind(null, vendor.id)}
+                        action={toggleVendor.bind(null, vendor.id, vendor.isOpen === 1 ? 0 : 1)}
                         className={`vendor-switch ${vendor.isOpen ? "is-on" : "is-off"}`}
                         title={vendor.isOpen ? `Turn ${vendor.name} off` : `Turn ${vendor.name} on`}
                       >

@@ -15,7 +15,10 @@ import { isFinal, nextStatus, type OrderType, type Settings } from "@/lib/types"
 type Result = { ok: true } | { ok: false; error: string };
 
 const text = (value: unknown) => String(value ?? "").trim();
-const money = (value: unknown) => Math.max(0, Math.round(Number(value) || 0));
+const money = (value: unknown) => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? Math.max(0, Math.round(parsed)) : 0;
+};
 
 function refresh() {
   revalidatePath("/", "layout");
@@ -112,12 +115,14 @@ export async function saveVendor(input: {
   return ok();
 }
 
-export async function toggleVendor(id: string): Promise<Result> {
+export async function toggleVendor(id: string, isOpen?: number): Promise<Result> {
   await requireAdmin();
   const ref = getFirestoreDb().collection(COLLECTIONS.vendors).doc(id);
   const snap = await ref.get();
   if (!snap.exists) return fail("Restaurant not found.");
-  await ref.update({ isOpen: Number(snap.get("isOpen") ?? 1) === 1 ? 0 : 1 });
+  const current = Number(snap.get("isOpen") ?? 1) === 1 ? 1 : 0;
+  const next = isOpen === 0 || isOpen === 1 ? isOpen : current === 1 ? 0 : 1;
+  await ref.update({ isOpen: next });
   refresh();
   return ok();
 }
@@ -168,12 +173,15 @@ export async function saveMenuItem(input: {
   return ok();
 }
 
-export async function toggleMenuItem(id: string): Promise<Result> {
+export async function toggleMenuItem(id: string, isAvailable?: number): Promise<Result> {
   await requireAdmin();
   const ref = getFirestoreDb().collection(COLLECTIONS.menuItems).doc(id);
   const snap = await ref.get();
   if (!snap.exists) return fail("Item not found.");
-  await ref.update({ isAvailable: Number(snap.get("isAvailable") ?? 1) === 1 ? 0 : 1 });
+  const current = Number(snap.get("isAvailable") ?? 1) === 1 ? 1 : 0;
+  const next =
+    isAvailable === 0 || isAvailable === 1 ? isAvailable : current === 1 ? 0 : 1;
+  await ref.update({ isAvailable: next });
   refresh();
   return ok();
 }

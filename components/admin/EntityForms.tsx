@@ -256,7 +256,7 @@ export function MenuItemFormButton({ vendorId, item }: { vendorId: string; item?
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     setError("");
-startTransition(async () => {
+    startTransition(async () => {
       try {
         const result = await saveMenuItem({
           id: item?.id,

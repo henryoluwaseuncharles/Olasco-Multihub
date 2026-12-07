@@ -38,7 +38,7 @@ export default async function AdminVendorMenuPage({
           </div>
           <div className="head-actions">
             <ActionButton
-              action={toggleVendor.bind(null, vendor.id)}
+              action={toggleVendor.bind(null, vendor.id, vendor.isOpen === 1 ? 0 : 1)}
               className={`status-toggle ${vendor.isOpen ? "is-open" : "is-closed"}`}
             >
               {vendor.isOpen ? "Open" : "Closed"}
@@ -98,7 +98,11 @@ export default async function AdminVendorMenuPage({
                     <td className="cell-money">{naira(item.price)}</td>
                     <td>
                       <ActionButton
-                        action={toggleMenuItem.bind(null, item.id)}
+                        action={toggleMenuItem.bind(
+                          null,
+                          item.id,
+                          item.isAvailable === 1 ? 0 : 1,
+                        )}
                         className={`status-toggle ${item.isAvailable ? "is-open" : "is-closed"}`}
                       >
                         {item.isAvailable ? "Available" : "Sold out"}

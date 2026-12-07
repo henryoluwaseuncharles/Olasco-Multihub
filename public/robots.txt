@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://olascomultihub.vercel.app/sitemap.xml

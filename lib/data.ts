@@ -80,7 +80,14 @@ export async function listVendors(): Promise<Vendor[]> {
     await ensureSeeded();
     const snap = await getFirestoreDb().collection(COLLECTIONS.vendors).get();
     return snap.docs
-      .map((doc) => ({ id: doc.id, ...(doc.data() as Doc) }) as unknown as Vendor)
+      .map((doc) => {
+        const data = doc.data() as Doc;
+        return {
+          id: doc.id,
+          ...data,
+          isOpen: Number(data.isOpen ?? 1) === 1 ? 1 : 0,
+        } as unknown as Vendor;
+      })
       .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
   }, FALLBACK_VENDORS);
 }
@@ -90,7 +97,12 @@ export async function getVendor(id: string): Promise<Vendor | undefined> {
     await ensureSeeded();
     const snap = await getFirestoreDb().collection(COLLECTIONS.vendors).doc(id).get();
     if (!snap.exists) return undefined;
-    return { id: snap.id, ...(snap.data() as Doc) } as unknown as Vendor;
+    const data = snap.data() as Doc;
+    return {
+      id: snap.id,
+      ...data,
+      isOpen: Number(data.isOpen ?? 1) === 1 ? 1 : 0,
+    } as unknown as Vendor;
   }, FALLBACK_VENDORS.find((vendor) => vendor.id === id));
 }
 
@@ -102,7 +114,15 @@ export async function listMenu(vendorId: string): Promise<MenuItem[]> {
       .where("vendorId", "==", vendorId)
       .get();
     return snap.docs
-      .map((doc) => ({ id: doc.id, ...(doc.data() as Doc) }) as unknown as MenuItem)
+      .map((doc) => {
+        const data = doc.data() as Doc;
+        return {
+          id: doc.id,
+          ...data,
+          price: Number.isFinite(Number(data.price)) ? Number(data.price) : 0,
+          isAvailable: Number(data.isAvailable ?? 1) === 1 ? 1 : 0,
+        } as unknown as MenuItem;
+      })
       .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
   }, FALLBACK_MENU.filter((item) => item.vendorId === vendorId));
 }
