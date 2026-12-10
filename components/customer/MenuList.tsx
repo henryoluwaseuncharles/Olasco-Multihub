@@ -110,10 +110,10 @@ export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] 
                     {!item.isAvailable ? <span className="soldout-tag">Sold out</span> : null}
                   </div>
                   {item.description ? <p>{item.description}</p> : null}
-                  <span className="menu-item-price">{naira(item.price)}</span>
+                  <span className="menu-item-price">{item.price > 0 ? naira(item.price) : "Price on request"}</span>
                 </div>
 
-                {item.isAvailable && vendor.isOpen ? (
+                {item.isAvailable && vendor.isOpen && item.price > 0 ? (
                   qty > 0 ? (
                     <div className="stepper">
                       <button

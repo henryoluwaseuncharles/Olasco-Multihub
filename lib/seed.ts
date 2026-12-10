@@ -5,7 +5,7 @@ const DEFAULT_SETTINGS = {
   whatsapp: "08071472771",
   businessAddress: "Ogbomoso, Oyo State",
   adminPin: "2026",
-  foodVendorCatalogVersion: 5,
+  foodVendorCatalogVersion: 6,
 };
 
 export const FOOD_VENDORS = [
@@ -23,6 +23,7 @@ export const ADDITIONAL_FOOD_VENDORS = [
   { id: "v_bite_more", name: "Bite More", cuisine: "Meals, pastries & drinks", emoji: "??" },
   { id: "v_brent", name: "Brent", cuisine: "Meals, grills & pastries", emoji: "??" },
   { id: "v_chicken_republic", name: "Chicken Republic", cuisine: "Chicken, rice & meals", emoji: "??" },
+  { id: "v_alice_place", name: "Alice Place", cuisine: "Rice, soups, pastries & drinks", emoji: "??" },
 ] as const;
 
 export const FOOD_MENU: { vendorId: string; name: string; price: number }[] = [
@@ -253,6 +254,77 @@ export const ADDITIONAL_FOOD_MENU: { vendorId: string; name: string; price: numb
   { vendorId: "v_chicken_republic", name: "Monster Energy", price: 1500 },
   { vendorId: "v_chicken_republic", name: "Lancers", price: 800 },
   { vendorId: "v_chicken_republic", name: "5 Alive Pulp", price: 1500 },
+  { vendorId: "v_alice_place", name: "Jollof rice", price: 600 },
+  { vendorId: "v_alice_place", name: "Fried rice", price: 600 },
+  { vendorId: "v_alice_place", name: "Native rice", price: 700 },
+  { vendorId: "v_alice_place", name: "White rice", price: 600 },
+  { vendorId: "v_alice_place", name: "Ofada rice", price: 700 },
+  { vendorId: "v_alice_place", name: "Ofada sauce", price: 600 },
+  { vendorId: "v_alice_place", name: "Rice & Beans", price: 700 },
+  { vendorId: "v_alice_place", name: "Yam Porridge", price: 700 },
+  { vendorId: "v_alice_place", name: "Pasta", price: 600 },
+  { vendorId: "v_alice_place", name: "Mashed beans", price: 700 },
+  { vendorId: "v_alice_place", name: "Chinese rice", price: 700 },
+  { vendorId: "v_alice_place", name: "Coconut rice", price: 800 },
+  { vendorId: "v_alice_place", name: "Fried Plantain", price: 1000 },
+  { vendorId: "v_alice_place", name: "Efo / Vegetable", price: 600 },
+  { vendorId: "v_alice_place", name: "Moin Moin", price: 700 },
+  { vendorId: "v_alice_place", name: "Coleslaw", price: 700 },
+  { vendorId: "v_alice_place", name: "Beef", price: 1500 },
+  { vendorId: "v_alice_place", name: "Assorted meat", price: 1500 },
+  { vendorId: "v_alice_place", name: "Boiled egg", price: 400 },
+  { vendorId: "v_alice_place", name: "Hake fish", price: 1500 },
+  { vendorId: "v_alice_place", name: "Titus fish (Small)", price: 1500 },
+  { vendorId: "v_alice_place", name: "Titus fish (Big)", price: 2000 },
+  { vendorId: "v_alice_place", name: "Asun", price: 2500 },
+  { vendorId: "v_alice_place", name: "Goat meat", price: 2500 },
+  { vendorId: "v_alice_place", name: "Chicken (Small)", price: 4000 },
+  { vendorId: "v_alice_place", name: "Chicken (Big)", price: 5000 },
+  { vendorId: "v_alice_place", name: "Turkey (Small)", price: 5000 },
+  { vendorId: "v_alice_place", name: "Turkey (Big)", price: 6000 },
+  { vendorId: "v_alice_place", name: "Bokoto / Pepper soup", price: 2000 },
+  { vendorId: "v_alice_place", name: "Catfish / Pepper soup", price: 2000 },
+  { vendorId: "v_alice_place", name: "Tilapia fish", price: 0 },
+  { vendorId: "v_alice_place", name: "Croaker fish", price: 1500 },
+  { vendorId: "v_alice_place", name: "Snail", price: 6000 },
+  { vendorId: "v_alice_place", name: "Dry fish", price: 0 },
+  { vendorId: "v_alice_place", name: "Meat Pie", price: 1000 },
+  { vendorId: "v_alice_place", name: "Chicken pie", price: 1000 },
+  { vendorId: "v_alice_place", name: "Sausage roll", price: 600 },
+  { vendorId: "v_alice_place", name: "Alice roll", price: 600 },
+  { vendorId: "v_alice_place", name: "Scotch egg", price: 700 },
+  { vendorId: "v_alice_place", name: "Burger", price: 2500 },
+  { vendorId: "v_alice_place", name: "Chicken & Chips", price: 2500 },
+  { vendorId: "v_alice_place", name: "Cake", price: 1000 },
+  { vendorId: "v_alice_place", name: "Donuts", price: 500 },
+  { vendorId: "v_alice_place", name: "Shawarma", price: 3000 },
+  { vendorId: "v_alice_place", name: "Chin chin", price: 1000 },
+  { vendorId: "v_alice_place", name: "Fruit salad", price: 1200 },
+  { vendorId: "v_alice_place", name: "Banana smoothie", price: 1500 },
+  { vendorId: "v_alice_place", name: "Fruit smoothie", price: 1500 },
+  { vendorId: "v_alice_place", name: "Tigernut Milk", price: 2000 },
+  { vendorId: "v_alice_place", name: "Grapes", price: 7000 },
+  { vendorId: "v_alice_place", name: "Apples", price: 1000 },
+  { vendorId: "v_alice_place", name: "Parfait", price: 2300 },
+  { vendorId: "v_alice_place", name: "Ice cream (Small)", price: 1050 },
+  { vendorId: "v_alice_place", name: "Ice cream (Medium)", price: 1800 },
+  { vendorId: "v_alice_place", name: "Ice cream (Big)", price: 2500 },
+  { vendorId: "v_alice_place", name: "Chocolate sweet", price: 100 },
+  { vendorId: "v_alice_place", name: "Semo", price: 500 },
+  { vendorId: "v_alice_place", name: "Eba", price: 500 },
+  { vendorId: "v_alice_place", name: "Poundo", price: 700 },
+  { vendorId: "v_alice_place", name: "Fufu", price: 500 },
+  { vendorId: "v_alice_place", name: "Amala", price: 600 },
+  { vendorId: "v_alice_place", name: "Egusi", price: 600 },
+  { vendorId: "v_alice_place", name: "Okro / Ogbono", price: 800 },
+  { vendorId: "v_alice_place", name: "Egg sauce", price: 800 },
+  { vendorId: "v_alice_place", name: "Yam", price: 600 },
+  { vendorId: "v_alice_place", name: "Alice Bread", price: 0 },
+  { vendorId: "v_alice_place", name: "Akara", price: 0 },
+  { vendorId: "v_alice_place", name: "Milk", price: 0 },
+  { vendorId: "v_alice_place", name: "Breakfast items", price: 0 },
+  { vendorId: "v_alice_place", name: "Teas and custard", price: 0 },
+  { vendorId: "v_alice_place", name: "Take away", price: 400 },
 ];
 
 type SeedOrder = {
@@ -544,7 +616,7 @@ async function addAdditionalFoodVendors(db: Firestore, fromVersion = 0) {
   await db
     .collection(COLLECTIONS.settings)
     .doc(SETTINGS_DOC)
-    .set({ foodVendorCatalogVersion: 5 }, { merge: true });
+    .set({ foodVendorCatalogVersion: 6 }, { merge: true });
 }
 
 async function seedOrders(
@@ -720,7 +792,7 @@ async function runSeed() {
 
     const catalogVersion = Number(settingsSnap.get("foodVendorCatalogVersion") ?? 0);
     if (catalogVersion < 2) await syncFoodVendorCatalog(db, settingsSnap.data() ?? {});
-    if (catalogVersion < 5) await addAdditionalFoodVendors(db, catalogVersion);
+    if (catalogVersion < 6) await addAdditionalFoodVendors(db, catalogVersion);
   }
 
   const existingOrders = await db.collection(COLLECTIONS.orders).limit(1).get();

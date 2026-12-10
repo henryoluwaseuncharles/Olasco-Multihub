@@ -312,8 +312,8 @@ export function MenuItemFormButton({ vendorId, item }: { vendorId: string; item?
             <input id="mi-desc" name="description" className="input" defaultValue={item?.description ?? ""} placeholder="Short description" />
           </div>
           <div className="field">
-            <label htmlFor="mi-price">Price (₦)</label>
-            <input id="mi-price" name="price" className="input" type="number" min="1" step="1" defaultValue={item?.price ?? 1500} required />
+            <label htmlFor="mi-price">Price (NGN) <span style={{ color: "var(--muted)", fontWeight: 500 }}>(0 = price on request)</span></label>
+            <input id="mi-price" name="price" className="input" type="number" min="0" step="1" defaultValue={item?.price ?? 0} />
           </div>
           <FormError message={error} />
           <div className="modal-actions">

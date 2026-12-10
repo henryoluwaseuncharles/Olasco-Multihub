@@ -150,7 +150,6 @@ export async function saveMenuItem(input: {
   const name = text(input.name);
   if (name.length < 2) return fail("Add an item name.");
   const price = money(input.price);
-  if (price < 1) return fail("Add a price for this item.");
   const description = text(input.description);
 
   const db = getFirestoreDb();
