@@ -14,7 +14,7 @@ const services: {
 }[] = [
   {
     href: "/food",
-    title: "Food Delivery",
+    title: "Food",
     copy: "From your favourite restaurants",
     icon: "utensils",
     tone: "tone-food",

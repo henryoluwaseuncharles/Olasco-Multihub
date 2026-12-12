@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { naira } from "@/lib/format";
 import { openWhatsApp } from "@/lib/whatsapp";
@@ -18,6 +18,21 @@ export function ProductOrderForm({
   const [address, setAddress] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem("olasco_checkout_contact");
+      if (!raw) return;
+      const saved = JSON.parse(raw) as Record<string, string>;
+      if (typeof saved.name === "string") setName(saved.name);
+      if (typeof saved.phone === "string") setPhone(saved.phone);
+      if (typeof saved.address === "string") setAddress(saved.address);
+    } catch { /* ignore */ }
+  }, []);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("olasco_checkout_contact", JSON.stringify({ name, phone, address }));
+    } catch { /* ignore */ }
+  }, [name, phone, address]);
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();

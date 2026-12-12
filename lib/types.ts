@@ -8,7 +8,7 @@ export const FLOWS: Record<OrderType, readonly string[]> = {
 };
 
 export const TYPE_LABEL: Record<OrderType, string> = {
-  food: "Food Delivery",
+  food: "Food",
   parcel: "Pick up and delivery",
   appliance: "Appliance",
 };

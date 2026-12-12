@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { openWhatsApp } from "@/lib/whatsapp";
 import type { PublicSettings } from "@/lib/types";
@@ -14,6 +14,22 @@ export function PickupForm({ settings }: { settings: PublicSettings }) {
   const [address, setAddress] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem("olasco_pickup_contact");
+      if (!raw) return;
+      const saved = JSON.parse(raw) as Record<string, string>;
+      if (typeof saved.name === "string") setName(saved.name);
+      if (typeof saved.phone === "string") setPhone(saved.phone);
+      if (typeof saved.address === "string") setAddress(saved.address);
+      if (typeof saved.pickup === "string") setPickup(saved.pickup);
+    } catch { /* ignore */ }
+  }, []);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("olasco_pickup_contact", JSON.stringify({ name, phone, address, pickup }));
+    } catch { /* ignore */ }
+  }, [name, phone, address, pickup]);
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();

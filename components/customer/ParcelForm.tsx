@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import type { PublicSettings } from "@/lib/types";
 import { openWhatsApp } from "@/lib/whatsapp";
@@ -19,6 +19,24 @@ export function ParcelForm({ settings }: { settings: PublicSettings }) {
   const [receiverPhone, setReceiverPhone] = useState("");
   const [description, setDescription] = useState("");
   const [error, setError] = useState("");
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem("olasco_parcel_contact");
+      if (!raw) return;
+      const saved = JSON.parse(raw) as Record<string, string>;
+      if (typeof saved.senderName === "string") setSenderName(saved.senderName);
+      if (typeof saved.senderPhone === "string") setSenderPhone(saved.senderPhone);
+      if (typeof saved.pickup === "string") setPickup(saved.pickup);
+      if (typeof saved.dropoff === "string") setDropoff(saved.dropoff);
+      if (typeof saved.receiverName === "string") setReceiverName(saved.receiverName);
+      if (typeof saved.receiverPhone === "string") setReceiverPhone(saved.receiverPhone);
+    } catch { /* ignore */ }
+  }, []);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("olasco_parcel_contact", JSON.stringify({ senderName, senderPhone, pickup, dropoff, receiverName, receiverPhone }));
+    } catch { /* ignore */ }
+  }, [senderName, senderPhone, pickup, dropoff, receiverName, receiverPhone]);
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();

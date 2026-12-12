@@ -6,7 +6,7 @@ import { Icon, type IconName } from "@/components/Icon";
 import { useCart } from "./CartProvider";
 
 const tabs: { href: string; label: string; icon: IconName }[] = [
-  { href: "/food", label: "Food Delivery", icon: "utensils" },
+  { href: "/food", label: "Food", icon: "utensils" },
   { href: "/parcel", label: "Pick up and delivery", icon: "box" },
   { href: "/appliances", label: "Appliance", icon: "tv" },
   { href: "/cart", label: "Cart", icon: "cart" },

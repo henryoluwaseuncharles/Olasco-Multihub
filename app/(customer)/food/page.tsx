@@ -2,7 +2,7 @@ import { PageHeader } from "@/components/customer/PageHeader";
 import { RestaurantBrowser } from "@/components/customer/RestaurantBrowser";
 import { listVendors } from "@/lib/data";
 
-export const metadata = { title: "Food Delivery · Olasco Multi Hub" };
+export const metadata = { title: "Food ? Olasco Multi Hub" };
 export const dynamic = "force-dynamic";
 
 export default async function FoodPage() {
@@ -10,7 +10,7 @@ export default async function FoodPage() {
 
   return (
     <>
-      <PageHeader title="Food Delivery" />
+      <PageHeader title="Food" />
       <main className="page-pad">
         <div className="page-intro">
           <h2>What are you craving?</h2>
