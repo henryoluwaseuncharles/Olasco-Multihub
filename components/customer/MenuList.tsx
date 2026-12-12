@@ -47,9 +47,13 @@ export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] 
   const addDraftToCart = () => {
     if (draftCount === 0) return;
 
+    // One "Add to cart" action = one order list/package. When adding more to an
+    // existing list we keep its id; otherwise create a single new list for the batch.
+    const listId = targetListId ?? `list_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 9)}`;
+
     for (const { item, qty } of Object.values(draftItems)) {
       for (let count = 0; count < qty; count += 1) {
-        add(vendor, item, targetListId);
+        add(vendor, item, listId);
       }
     }
 

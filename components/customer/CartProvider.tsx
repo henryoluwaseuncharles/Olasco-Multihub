@@ -118,9 +118,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [cart, ready]);
 
   const add = useCallback((vendor: VendorRef, item: ItemRef, orderListId?: string) => {
-    const existingVendor = cart?.vendors.find((group) => group.vendorId === vendor.id);
-    const targetListId =
-      orderListId ?? existingVendor?.orderLists.at(-1)?.id ?? createCartOrderListId();
+    // If no list is specified, create a new order list (one package/batch).
+    // Callers that want to append to an existing list must pass its id.
+    const targetListId = orderListId ?? createCartOrderListId();
 
     setCart((current) => {
       const vendors = current
@@ -148,7 +148,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     });
 
     return targetListId;
-  }, [cart]);
+  }, []);
 
   const decrement = useCallback((vendorId: string, orderListId: string, itemId: string) => {
     setCart((current) => {
