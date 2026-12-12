@@ -20,7 +20,7 @@ import type { MenuItem, Product, Rider, Vendor } from "@/lib/types";
 async function compressAdminImage(
   file: File,
   maxBytes = MAX_CATALOG_IMAGE_BYTES,
-): Promise<{ ok: true; dataUrl: string } | { ok: false; error: string }> {
+): Promise<{ ok: true; dataUrl: string; blob: Blob } | { ok: false; error: string }> {
   if (
     ![
       "image/jpeg",
@@ -92,7 +92,9 @@ async function compressAdminImage(
         };
       }
       if (byteLength(dataUrl) <= maxBytes) {
-        return { ok: true, dataUrl };
+        const res = await fetch(dataUrl);
+        const blob = await res.blob();
+        return { ok: true, dataUrl, blob };
       }
 
       width = Math.max(1, Math.floor(width * 0.82));
@@ -107,6 +109,18 @@ async function compressAdminImage(
   }
 }
 
+
+async function uploadImageBlob(blob: Blob, filename: string): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+  const form = new FormData();
+  const ext = blob.type === "image/png" ? "png" : blob.type === "image/jpeg" ? "jpg" : "webp";
+  form.append("file", blob, filename.replace(/\.[^.]+$/, "") + "." + ext);
+  const res = await fetch("/api/upload", { method: "POST", body: form });
+  const data = (await res.json().catch(() => null)) as { ok?: boolean; url?: string; error?: string } | null;
+  if (!res.ok || !data?.ok || !data.url) {
+    return { ok: false, error: data?.error || "Image upload failed. Try again." };
+  }
+  return { ok: true, url: data.url };
+}
 function FormError({ message }: { message: string }) {
   if (!message) return null;
   return (
@@ -122,6 +136,7 @@ export function VendorFormButton({ vendor }: { vendor?: Vendor }) {
   const [pending, startTransition] = useTransition();
   const [preview, setPreview] = useState<string | null>(null);
   const [removeCurrent, setRemoveCurrent] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   const onFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0];
@@ -129,16 +144,27 @@ export function VendorFormButton({ vendor }: { vendor?: Vendor }) {
       setPreview(null);
       return;
     }
+    setUploading(true);
     const prepared = await compressAdminImage(file);
     if (!prepared.ok) {
       setError(prepared.error);
       event.currentTarget.value = "";
       setPreview(null);
+      setUploading(false);
+      return;
+    }
+    const uploaded = await uploadImageBlob(prepared.blob, file.name);
+    if (!uploaded.ok) {
+      setError(uploaded.error);
+      event.currentTarget.value = "";
+      setPreview(null);
+      setUploading(false);
       return;
     }
     setError("");
-    setPreview(prepared.dataUrl);
+    setPreview(uploaded.url);
     setRemoveCurrent(false);
+    setUploading(false);
   };
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -239,7 +265,7 @@ export function VendorFormButton({ vendor }: { vendor?: Vendor }) {
           <FormError message={error} />
           <div className="modal-actions">
             <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
-            <button className="btn btn-primary" disabled={pending}>{pending ? "Saving?" : "Save vendor"}</button>
+            <button className="btn btn-primary" disabled={pending || uploading}>{uploading ? "Uploading?" : pending ? "Saving?" : "Save vendor"}</button>
           </div>
         </form>
       </Modal>
@@ -360,7 +386,12 @@ export function ProductFormButton({ product }: { product?: Product }) {
         setError(prepared.error);
         break;
       }
-      next.push(prepared.dataUrl);
+      const uploaded = await uploadImageBlob(prepared.blob, file.name);
+      if (!uploaded.ok) {
+        setError(uploaded.error);
+        break;
+      }
+      next.push(uploaded.url);
     }
     setImages(next);
     setUploading(false);

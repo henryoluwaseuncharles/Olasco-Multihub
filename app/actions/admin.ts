@@ -30,7 +30,13 @@ const ok = (): Result => ({ ok: true });
 
 function validateCatalogImage(value: unknown, maxBytes = MAX_CATALOG_IMAGE_BYTES) {
   const image = text(value) || null;
-  if (!image?.startsWith("data:")) return { ok: true as const, image };
+  if (!image) return { ok: true as const, image };
+
+  // Allow hosted image URLs (Vercel Blob / external). This avoids embedding
+  // large base64 payloads in server-rendered pages.
+  if (/^https:\/\//i.test(image)) return { ok: true as const, image };
+
+  if (!image.startsWith("data:")) return { ok: false as const, error: "Choose a valid image." };
 
   // WebP is preferred; JPEG/PNG cover browsers with no WebP encoder.
   const match = /^data:image\/(?:webp|jpeg|png);base64,([A-Za-z0-9+/]+={0,2})$/.exec(image);
