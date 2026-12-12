@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Icon } from "@/components/Icon";
 import { ActionButton } from "./ActionButton";
-import { clearOrders, saveSettings } from "@/app/actions/admin";
+import { clearOrders, migrateCatalogImagesToBlob, saveSettings } from "@/app/actions/admin";
 import type { Settings } from "@/lib/types";
 
 export function SettingsForm({ settings }: { settings: Settings }) {
@@ -113,6 +113,31 @@ export function SettingsForm({ settings }: { settings: Settings }) {
           {pending ? "Saving…" : "Save settings"}
         </button>
       </div>
+
+      <section className="admin-card">
+        <div className="admin-card-head">
+          <div>
+            <h2>Image storage</h2>
+            <p>Move old saved photos to fast image storage</p>
+          </div>
+        </div>
+        <p className="danger-copy">
+          Use this once after Vercel Blob is connected. It uploads existing vendor/product photos and saves their URLs, which makes the app load faster.
+        </p>
+        <ActionButton
+          action={async () => {
+            const result = await migrateCatalogImagesToBlob();
+            if (!result.ok) return result;
+            const count = (result as { migrated?: number }).migrated ?? 0;
+            window.alert(count > 0 ? `Migrated ${count} image(s). The app will refresh.` : "No old base64 images were found.");
+            return result;
+          }}
+          confirm="Migrate existing saved photos to Vercel Blob now?"
+          className="btn btn-primary btn-sm"
+        >
+          Migrate existing photos
+        </ActionButton>
+      </section>
 
       <section className="admin-card danger-card">
         <div className="admin-card-head">

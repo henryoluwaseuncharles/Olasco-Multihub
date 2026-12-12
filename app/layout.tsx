@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { FirebaseAnalytics } from "@/components/FirebaseAnalytics";
-import { RefreshOnFocus } from "@/components/RefreshOnFocus";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import "./globals.css";
 
@@ -27,9 +26,6 @@ export const metadata: Metadata = {
   },
 };
 
-// Every page reads live Firestore data, so render on demand instead of at build time.
-export const dynamic = "force-dynamic";
-
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
@@ -41,7 +37,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body>
         <FirebaseAnalytics />
-        <RefreshOnFocus />
         <ServiceWorkerRegister />
         {children}
       </body>

@@ -1,6 +1,7 @@
 "use server";
 
 import { FieldValue } from "firebase-admin/firestore";
+import { put } from "@vercel/blob";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import {
@@ -477,4 +478,64 @@ export async function clearOrders(): Promise<Result> {
   await clearAllOrders();
   refresh();
   return ok();
+}
+
+function dataUrlToBuffer(dataUrl: string): { buffer: Buffer; contentType: string; ext: string } | null {
+  const match = /^data:(image\/(?:webp|jpeg|png));base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl);
+  if (!match) return null;
+  const contentType = match[1];
+  const ext = contentType === "image/png" ? "png" : contentType === "image/jpeg" ? "jpg" : "webp";
+  return { buffer: Buffer.from(match[2], "base64"), contentType, ext };
+}
+
+async function uploadDataUrlToBlob(dataUrl: string, name: string): Promise<string | null> {
+  const parsed = dataUrlToBuffer(dataUrl);
+  if (!parsed) return null;
+  const pathname = `olasco/migrated-${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${name}.${parsed.ext}`;
+  const blob = await put(pathname, parsed.buffer, {
+    access: "public",
+    contentType: parsed.contentType,
+    addRandomSuffix: false,
+  });
+  return blob.url;
+}
+
+export async function migrateCatalogImagesToBlob(): Promise<Result & { migrated?: number }> {
+  await requireAdmin();
+  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+    return fail("Image storage is not configured. Add BLOB_READ_WRITE_TOKEN in Vercel first.");
+  }
+  const db = getFirestoreDb();
+  let migrated = 0;
+
+  const vendors = await db.collection(COLLECTIONS.vendors).get();
+  for (const doc of vendors.docs) {
+    const image = String(doc.get("image") ?? "");
+    if (!image.startsWith("data:")) continue;
+    const url = await uploadDataUrlToBlob(image, `vendor-${doc.id}`);
+    if (!url) continue;
+    await doc.ref.update({ image: url });
+    migrated += 1;
+  }
+
+  const products = await db.collection(COLLECTIONS.products).get();
+  for (const doc of products.docs) {
+    const data = doc.data() as Record<string, unknown>;
+    const rawImages = Array.isArray(data.images) ? (data.images as unknown[]) : [];
+    const single = typeof data.image === "string" ? data.image : "";
+    const source = rawImages.length ? rawImages.filter((v): v is string => typeof v === "string") : single ? [single] : [];
+    if (!source.some((v) => v.startsWith("data:"))) continue;
+    const images: string[] = [];
+    for (let i = 0; i < source.length; i++) {
+      const value = source[i];
+      if (!value.startsWith("data:")) { images.push(value); continue; }
+      const url = await uploadDataUrlToBlob(value, `product-${doc.id}-${i}`);
+      images.push(url ?? value);
+      if (url) migrated += 1;
+    }
+    await doc.ref.update({ images, image: images[0] ?? null });
+  }
+
+  refresh();
+  return { ok: true, migrated };
 }

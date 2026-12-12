@@ -5,11 +5,10 @@ const nextConfig: NextConfig = {
     serverActions: {
       bodySizeLimit: "4.5mb",
     },
-    // Customer pages must never reuse a prefetched/visited RSC payload:
-    // a newly added vendor or appliance should appear on the next navigation.
+    // Allow client router cache; admin updates bust server cache via revalidatePath.
     staleTimes: {
-      dynamic: 0,
-      static: 0,
+      dynamic: 300,
+      static: 300,
     },
   },
 };

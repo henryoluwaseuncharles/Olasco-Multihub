@@ -1,9 +1,9 @@
 import { AdminIdleLock } from "@/components/admin/AdminIdleLock";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
-import { AutoRefresh } from "@/components/AutoRefresh";
 import { requireAdmin } from "@/lib/auth";
 
 export const metadata = { title: "Admin Office · Olasco Multi Hub" };
+export const dynamic = "force-dynamic";
 
 export default async function AdminOfficeLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
@@ -13,7 +13,6 @@ export default async function AdminOfficeLayout({ children }: { children: React.
       <AdminSidebar />
       <main className="admin-main">
         <AdminIdleLock />
-        <AutoRefresh interval={60000} />
         {children}
       </main>
     </div>
