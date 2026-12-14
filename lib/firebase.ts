@@ -15,23 +15,68 @@ import { getFirestore, type Firestore } from "firebase-admin/firestore";
  */
 function parseServiceAccount(raw: string | undefined) {
   if (!raw) return null;
-  try {
-    const json = JSON.parse(raw) as {
-      project_id?: string;
-      client_email?: string;
-      private_key?: string;
-    };
-    if (json.project_id && json.client_email && json.private_key) {
-      return {
-        projectId: json.project_id,
-        clientEmail: json.client_email,
-        privateKey: json.private_key.replace(/\\n/g, "\n"),
-      };
+  const candidates = [raw.trim()];
+
+  if (raw.trim().startsWith('"')) {
+    try {
+      candidates.push(JSON.parse(raw.trim()) as string);
+    } catch {
+      // Continue to the other credential formats.
     }
+  }
+
+  try {
+    candidates.push(
+      Buffer.from(raw.trim().replace(/\s/g, ""), "base64").toString("utf8"),
+    );
   } catch {
-    // Not JSON — ignore and fall back to other credential sources.
+    // Continue to direct JSON parsing.
+  }
+
+  for (const candidate of candidates) {
+    try {
+      const json = JSON.parse(candidate) as {
+        project_id?: string;
+        client_email?: string;
+        private_key?: string;
+      };
+      if (json.project_id && json.client_email && json.private_key) {
+        return {
+          projectId: json.project_id,
+          clientEmail: json.client_email,
+          privateKey: json.private_key.replace(/\\n/g, "\n"),
+        };
+      }
+    } catch {
+      // Try the next supported format.
+    }
   }
   return null;
+}
+
+/** True when a usable credential source is configured. The data layer uses this
+ *  to avoid prerendering pages during a build that cannot reach Firestore. */
+export function hasFirebaseCredentials(): boolean {
+  if (
+    parseServiceAccount(
+      process.env.FIREBASE_SERVICE_ACCOUNT ?? process.env.FIREBASE_SERVICE_ACCOUNT_KEY,
+    )
+  ) {
+    return true;
+  }
+
+  const projectId =
+    process.env.FIREBASE_PROJECT_ID ??
+    process.env.GCLOUD_PROJECT ??
+    process.env.GOOGLE_CLOUD_PROJECT;
+
+  if (projectId && process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY) {
+    return true;
+  }
+  if (process.env.GOOGLE_APPLICATION_CREDENTIALS || process.env.FIRESTORE_EMULATOR_HOST) {
+    return true;
+  }
+  return Boolean(projectId);
 }
 
 function buildApp(): App {
@@ -67,6 +112,15 @@ function buildApp(): App {
 
   // 3. Application Default Credentials (GOOGLE_APPLICATION_CREDENTIALS, the
   //    Firestore emulator, or the platform's metadata server).
+  if (
+    !projectId &&
+    !process.env.GOOGLE_APPLICATION_CREDENTIALS &&
+    !process.env.FIRESTORE_EMULATOR_HOST
+  ) {
+    throw new Error(
+      "Firebase credentials are not configured. Set FIREBASE_SERVICE_ACCOUNT (or FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL and FIREBASE_PRIVATE_KEY) in the environment.",
+    );
+  }
   return initializeApp(projectId ? { projectId } : undefined);
 }
 

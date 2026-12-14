@@ -5,8 +5,9 @@ import {
   FALLBACK_SETTINGS,
   FALLBACK_VENDORS,
 } from "./fallback";
+import { connection } from "next/server";
 import { AggregateField, type Query, type QuerySnapshot } from "firebase-admin/firestore";
-import { COLLECTIONS, getFirestoreDb, SETTINGS_DOC } from "./firebase";
+import { COLLECTIONS, getFirestoreDb, hasFirebaseCredentials, SETTINGS_DOC } from "./firebase";
 import { ensureSeeded } from "./seed";
 import type {
   HistoryRow,
@@ -44,11 +45,18 @@ function isQuotaError(error: unknown) {
 /** Firestore's free plan has a daily quota. If it is spent, serve the bundled
  *  catalogue instead of returning a 500 for every customer page. */
 async function withQuotaFallback<T>(read: () => Promise<T>, fallback: T): Promise<T> {
+  // If no usable credentials exist (for example while prerendering on a build
+  // machine), defer rendering to request time instead of baking bundled demo
+  // data into the cached page.
+  if (!hasFirebaseCredentials()) await connection();
+
   try {
     return await read();
   } catch (error) {
-    if (isQuotaError(error)) return fallback;
-    throw error;
+    if (!isQuotaError(error)) {
+      console.error("[data] Firestore read failed; serving bundled fallback.", error);
+    }
+    return fallback;
   }
 }
 
