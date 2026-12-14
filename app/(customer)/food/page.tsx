@@ -3,7 +3,6 @@ import { RestaurantBrowser } from "@/components/customer/RestaurantBrowser";
 import { listVendors } from "@/lib/data";
 
 export const metadata = { title: "Food ? Olasco Multi Hub" };
-export const dynamic = "force-dynamic";
 
 export default async function FoodPage() {
   const vendors = await listVendors();

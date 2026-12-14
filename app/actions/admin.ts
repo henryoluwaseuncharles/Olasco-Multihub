@@ -24,6 +24,7 @@ const money = (value: unknown) => {
 function refresh() {
   revalidatePath("/", "layout");
   revalidatePath("/admin", "layout");
+  revalidatePath("/sitemap.xml");
 }
 
 const fail = (error: string): Result => ({ ok: false, error });

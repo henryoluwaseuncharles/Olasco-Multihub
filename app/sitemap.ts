@@ -3,6 +3,10 @@ import { listProducts, listVendors } from "@/lib/data";
 
 const BASE = "https://olascomultihub.vercel.app";
 
+// Cache the sitemap so crawlers do not hit the function (and Firestore) on
+// every request. Admin updates revalidate it via revalidatePath().
+export const revalidate = 3600;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [vendors, products] = await Promise.all([listVendors(), listProducts()]);
 
