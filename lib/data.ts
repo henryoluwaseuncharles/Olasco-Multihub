@@ -275,84 +275,96 @@ export function listOrders(filters: { type?: string; status?: string; q?: string
 }
 
 export async function getOrderByNo(orderNo: string): Promise<OrderRow | undefined> {
-  await ensureSeeded();
-  const db = getFirestoreDb();
-  const snap = await db
-    .collection(COLLECTIONS.orders)
-    .where("orderNo", "==", orderNo)
-    .limit(1)
-    .get();
-  if (snap.empty) return undefined;
-  const [vendors, riders] = await Promise.all([listVendors(), listRiders()]);
-  const vendorMap = new Map(vendors.map((vendor) => [vendor.id, vendor]));
-  const riderMap = new Map(riders.map((rider) => [rider.id, rider]));
-  const doc = snap.docs[0];
-  return toOrderRow(doc.id, doc.data() as Doc, vendorMap, riderMap);
+  return withQuotaFallback(async () => {
+    await ensureSeeded();
+    const db = getFirestoreDb();
+    const snap = await db
+      .collection(COLLECTIONS.orders)
+      .where("orderNo", "==", orderNo)
+      .limit(1)
+      .get();
+    if (snap.empty) return undefined;
+    const [vendors, riders] = await Promise.all([listVendors(), listRiders()]);
+    const vendorMap = new Map(vendors.map((vendor) => [vendor.id, vendor]));
+    const riderMap = new Map(riders.map((rider) => [rider.id, rider]));
+    const doc = snap.docs[0];
+    return toOrderRow(doc.id, doc.data() as Doc, vendorMap, riderMap);
+  }, undefined);
 }
 
 export async function getOrderItems(orderId: string): Promise<OrderItem[]> {
-  await ensureSeeded();
-  const snap = await getFirestoreDb().collection(COLLECTIONS.orders).doc(orderId).get();
-  if (!snap.exists) return [];
-  const data = snap.data() as Doc;
-  return (Array.isArray(data.items) ? data.items : []) as OrderItem[];
+  return withQuotaFallback(async () => {
+    await ensureSeeded();
+    const snap = await getFirestoreDb().collection(COLLECTIONS.orders).doc(orderId).get();
+    if (!snap.exists) return [];
+    const data = snap.data() as Doc;
+    return (Array.isArray(data.items) ? data.items : []) as OrderItem[];
+  }, []);
 }
 
 export async function getOrderHistory(orderId: string): Promise<HistoryRow[]> {
-  await ensureSeeded();
-  const snap = await getFirestoreDb().collection(COLLECTIONS.orders).doc(orderId).get();
-  if (!snap.exists) return [];
-  const data = snap.data() as Doc;
-  const history = (Array.isArray(data.history) ? data.history : []) as HistoryRow[];
-  return [...history].sort((a, b) => a.createdAt - b.createdAt);
+  return withQuotaFallback(async () => {
+    await ensureSeeded();
+    const snap = await getFirestoreDb().collection(COLLECTIONS.orders).doc(orderId).get();
+    if (!snap.exists) return [];
+    const data = snap.data() as Doc;
+    const history = (Array.isArray(data.history) ? data.history : []) as HistoryRow[];
+    return [...history].sort((a, b) => a.createdAt - b.createdAt);
+  }, []);
 }
 
 export async function listCustomers(): Promise<
   { phone: string; name: string; orderCount: number; spent: number; lastOrder: number }[]
 > {
-  const orders = await loadOrders();
-  const map = new Map<
-    string,
-    { phone: string; name: string; orderCount: number; spent: number; lastOrder: number }
-  >();
-  for (const order of orders) {
-    const entry = map.get(order.customerPhone) ?? {
-      phone: order.customerPhone,
-      name: order.customerName,
-      orderCount: 0,
-      spent: 0,
-      lastOrder: 0,
-    };
-    entry.orderCount += 1;
-    if (order.status !== "Cancelled") entry.spent += order.total;
-    if (order.createdAt >= entry.lastOrder) {
-      entry.lastOrder = order.createdAt;
-      entry.name = order.customerName;
+  return withQuotaFallback(async () => {
+    const orders = await loadOrders();
+    const map = new Map<
+      string,
+      { phone: string; name: string; orderCount: number; spent: number; lastOrder: number }
+    >();
+    for (const order of orders) {
+      const entry = map.get(order.customerPhone) ?? {
+        phone: order.customerPhone,
+        name: order.customerName,
+        orderCount: 0,
+        spent: 0,
+        lastOrder: 0,
+      };
+      entry.orderCount += 1;
+      if (order.status !== "Cancelled") entry.spent += order.total;
+      if (order.createdAt >= entry.lastOrder) {
+        entry.lastOrder = order.createdAt;
+        entry.name = order.customerName;
+      }
+      map.set(order.customerPhone, entry);
     }
-    map.set(order.customerPhone, entry);
-  }
-  return [...map.values()].sort((a, b) => b.spent - a.spent || b.lastOrder - a.lastOrder);
+    return [...map.values()].sort((a, b) => b.spent - a.spent || b.lastOrder - a.lastOrder);
+  }, []);
 }
 
 export async function riderJobCounts(): Promise<Record<string, number>> {
-  const orders = await loadOrders();
-  const counts: Record<string, number> = {};
-  for (const order of orders) {
-    if (!order.riderId) continue;
-    if (order.status === "Delivered" || order.status === "Cancelled") continue;
-    counts[order.riderId] = (counts[order.riderId] ?? 0) + 1;
-  }
-  return counts;
+  return withQuotaFallback(async () => {
+    const orders = await loadOrders();
+    const counts: Record<string, number> = {};
+    for (const order of orders) {
+      if (!order.riderId) continue;
+      if (order.status === "Delivered" || order.status === "Cancelled") continue;
+      counts[order.riderId] = (counts[order.riderId] ?? 0) + 1;
+    }
+    return counts;
+  }, {});
 }
 
 export async function orderTypeCounts(): Promise<Record<OrderType, number>> {
-  const orders = await loadOrders();
-  const counts: Record<OrderType, number> = { food: 0, parcel: 0, appliance: 0 };
-  for (const order of orders) {
-    if (order.status === "Cancelled") continue;
-    counts[order.type] = (counts[order.type] ?? 0) + 1;
-  }
-  return counts;
+  return withQuotaFallback(async () => {
+    const orders = await loadOrders();
+    const counts: Record<OrderType, number> = { food: 0, parcel: 0, appliance: 0 };
+    for (const order of orders) {
+      if (order.status === "Cancelled") continue;
+      counts[order.type] = (counts[order.type] ?? 0) + 1;
+    }
+    return counts;
+  }, { food: 0, parcel: 0, appliance: 0 });
 }
 
 export type DashboardData = {

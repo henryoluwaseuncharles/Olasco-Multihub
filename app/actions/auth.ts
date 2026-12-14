@@ -18,8 +18,9 @@ export async function adminSignInAction(pin: string) {
       const settings = await getSettingsStrict();
       adminPin = settings.adminPin;
     } catch (error) {
-      if (!isQuotaError(error)) throw error;
-      // Firestore quota can block strict reads; allow fallback PIN so admin can still sign in.
+      // Firestore quota or a missing/misconfigured credential can block strict
+      // reads; fall back to the configured/default PIN so admin can still sign in.
+      console.error("adminSignInAction: settings read failed, using fallback PIN", error);
       adminPin = process.env.OLASCO_ADMIN_PIN?.trim() || "2026";
     }
 
