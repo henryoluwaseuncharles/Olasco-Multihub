@@ -15,6 +15,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/food`, changeFrequency: "daily", priority: 0.9 },
     { url: `${BASE}/parcel`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${BASE}/appliances`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${BASE}/terms`, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${BASE}/refund-policy`, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${BASE}/privacy-policy`, changeFrequency: "yearly", priority: 0.3 },
   ];
 
   const vendorRoutes: MetadataRoute.Sitemap = vendors.map((v) => ({

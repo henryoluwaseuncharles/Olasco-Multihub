@@ -112,9 +112,16 @@ export default async function HomePage() {
           </div>
         </div>
 
-        <p className="home-foot">
-          Olasco Multimub · {settings.businessAddress}
-        </p>
+        <footer className="home-foot">
+          <p className="home-foot-brand">Olasco Multimub · {settings.businessAddress}</p>
+          <nav className="home-foot-links" aria-label="Legal">
+            <Link href="/terms">Terms</Link>
+            <span aria-hidden="true">·</span>
+            <Link href="/refund-policy">Refund Policy</Link>
+            <span aria-hidden="true">·</span>
+            <Link href="/privacy-policy">Privacy Policy</Link>
+          </nav>
+        </footer>
       </main>
     </>
   );
