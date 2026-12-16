@@ -4,7 +4,7 @@ import { Icon } from "@/components/Icon";
 import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
 import { isAdmin } from "@/lib/auth";
 
-export const metadata = { title: "Admin Login · Olasco Multi Hub" };
+export const metadata = { title: "Admin Login", robots: { index: false, follow: false } };
 
 export default async function AdminLoginPage({
   searchParams,

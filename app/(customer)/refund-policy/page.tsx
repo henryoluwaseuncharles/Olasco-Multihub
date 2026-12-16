@@ -2,8 +2,9 @@
 import { PageHeader } from "@/components/customer/PageHeader";
 
 export const metadata: Metadata = {
-  title: "Refund Policy | Olasco Multi Hub",
+  title: "Refund Policy",
   description: "Refund and cancellation policy for Olasco Multi Hub.",
+  alternates: { canonical: "/refund-policy" },
 };
 
 export default function RefundPolicyPage() {

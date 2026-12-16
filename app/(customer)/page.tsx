@@ -5,6 +5,10 @@ import { HomeVendorSearch } from "@/components/customer/HomeVendorSearch";
 import { getPublicSettings, listVendors } from "@/lib/data";
 import { greeting } from "@/lib/format";
 
+export const metadata = {
+  alternates: { canonical: "/" },
+};
+
 const services: {
   href: string;
   title: string;

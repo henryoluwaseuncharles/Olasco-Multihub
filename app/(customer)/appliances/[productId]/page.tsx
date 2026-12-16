@@ -1,11 +1,29 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import { Icon } from "@/components/Icon";
 import { PageHeader } from "@/components/customer/PageHeader";
 import { ProductGallery } from "@/components/customer/ProductGallery";
 import { ProductOrderForm } from "@/components/customer/ProductOrderForm";
 import { getProduct, getPublicSettings } from "@/lib/data";
 import { naira } from "@/lib/format";
+
+export async function generateMetadata({ params }: { params: Promise<{ productId: string }> }): Promise<Metadata> {
+  const { productId } = await params;
+  const product = await getProduct(productId);
+  if (!product) return { title: "Product not found", robots: { index: false, follow: false } };
+  return {
+    title: product.name,
+    description: product.description || `Buy ${product.name} in Ogbomoso on Olasco Multi Hub.`,
+    alternates: { canonical: `/appliances/${product.id}` },
+    openGraph: {
+      title: product.name,
+      description: product.description || `Buy ${product.name} in Ogbomoso.`,
+      url: `/appliances/${product.id}`,
+      type: "website",
+    },
+  };
+}
 
 export default async function ProductPage({
   params,

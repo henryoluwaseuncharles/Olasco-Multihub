@@ -3,7 +3,11 @@ import { Icon } from "@/components/Icon";
 import { RestaurantBrowser } from "@/components/customer/RestaurantBrowser";
 import { listVendors } from "@/lib/data";
 
-export const metadata = { title: "Food | Olasco Multi Hub" };
+export const metadata = {
+  title: "Food",
+  description: "Order fresh meals from restaurants around Ogbomoso, delivered by Olasco riders.",
+  alternates: { canonical: "/food" },
+};
 
 export default async function FoodPage() {
   const vendors = await listVendors();

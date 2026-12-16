@@ -2,8 +2,9 @@
 import { PageHeader } from "@/components/customer/PageHeader";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | Olasco Multi Hub",
+  title: "Privacy Policy",
   description: "Privacy policy for Olasco Multi Hub.",
+  alternates: { canonical: "/privacy-policy" },
 };
 
 export default function PrivacyPolicyPage() {

@@ -5,13 +5,13 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://olascomultihub.vercel.app"),
-  title: "Olasco Multi Hub — More Than Just a Delivery Service!",
+  title: {
+    default: "Olasco Multi Hub - More Than Just a Delivery Service!",
+    template: "%s | Olasco Multi Hub",
+  },
   description:
     "Order food, send parcels and buy or collect home appliances in Ogbomoso. Fast, safe and reliable delivery by Olasco riders.",
   applicationName: "Olasco Multi Hub",
-  alternates: {
-    canonical: "/",
-  },
   openGraph: {
     title: "Olasco Multi Hub",
     description:
@@ -21,15 +21,20 @@ export const metadata: Metadata = {
     locale: "en_NG",
     type: "website",
   },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   icons: {
     apple: [{ url: "/icon-192", sizes: "192x192", type: "image/png" }],
   },
-};
-
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  themeColor: "#127a3c",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

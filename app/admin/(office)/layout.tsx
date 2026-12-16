@@ -2,7 +2,7 @@ import { AdminIdleLock } from "@/components/admin/AdminIdleLock";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { requireAdmin } from "@/lib/auth";
 
-export const metadata = { title: "Admin Office · Olasco Multi Hub" };
+export const metadata = { title: "Admin Office", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 export default async function AdminOfficeLayout({ children }: { children: React.ReactNode }) {

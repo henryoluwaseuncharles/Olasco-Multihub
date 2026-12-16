@@ -2,8 +2,9 @@
 import { PageHeader } from "@/components/customer/PageHeader";
 
 export const metadata: Metadata = {
-  title: "Terms and Conditions | Olasco Multi Hub",
+  title: "Terms and Conditions",
   description: "Terms and conditions for using Olasco Multi Hub services.",
+  alternates: { canonical: "/terms" },
 };
 
 export default function TermsPage() {

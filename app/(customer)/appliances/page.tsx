@@ -4,7 +4,11 @@ import { Icon } from "@/components/Icon";
 import { PageHeader } from "@/components/customer/PageHeader";
 import { getPublicSettings, listProducts } from "@/lib/data";
 
-export const metadata = { title: "Appliance | Olasco Multi Hub" };
+export const metadata = {
+  title: "Appliance",
+  description: "Shop home appliances in Ogbomoso or request an appliance pickup with Olasco.",
+  alternates: { canonical: "/appliances" },
+};
 
 export default async function AppliancesPage() {
   const [products, settings] = await Promise.all([listProducts(), getPublicSettings()]);
