@@ -1,7 +1,7 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { Icon, type IconName } from "@/components/Icon";
-import { VendorCard } from "@/components/customer/VendorCard";
 import { InstallAppButton } from "@/components/customer/InstallAppButton";
+import { HomeVendorSearch } from "@/components/customer/HomeVendorSearch";
 import { getPublicSettings, listVendors } from "@/lib/data";
 import { greeting } from "@/lib/format";
 
@@ -41,28 +41,32 @@ export default async function HomePage() {
   return (
     <>
       <header className="home-hero">
-        <div className="hero-bar">
-          <div className="brand">
-            OLASCO <span>MULTIMUB</span>
+        <img src="/food-hero.jpg" alt="" className="home-hero-image" />
+        <div className="home-hero-overlay" />
+        <div className="home-hero-content">
+          <div className="hero-bar">
+            <div className="brand">
+              OLASCO <span>MULTIMUB</span>
+            </div>
+            <InstallAppButton />
           </div>
-          <InstallAppButton />
-        </div>
-        <div className="hero-tag">More Than Just a Delivery Service!</div>
-        <h1 className="hero-title">{greeting()}.</h1>
-        <p className="hero-sub">What do you need today?</p>
-        <div className="hero-badges">
-          <span>
-            <Icon name="check" size={13} /> Fast
-          </span>
-          <span>
-            <Icon name="shield" size={13} /> Safe
-          </span>
-          <span>
-            <Icon name="truck" size={13} /> Reliable
-          </span>
-          <span>
-            <Icon name="wallet" size={13} /> Affordable
-          </span>
+          <div className="hero-tag">More Than Just a Delivery Service!</div>
+          <h1 className="hero-title">{greeting()}.</h1>
+          <p className="hero-sub">What do you need today?</p>
+          <div className="hero-badges">
+            <span>
+              <Icon name="check" size={13} /> Fast
+            </span>
+            <span>
+              <Icon name="shield" size={13} /> Safe
+            </span>
+            <span>
+              <Icon name="truck" size={13} /> Reliable
+            </span>
+            <span>
+              <Icon name="wallet" size={13} /> Affordable
+            </span>
+          </div>
         </div>
       </header>
 
@@ -91,11 +95,7 @@ export default async function HomePage() {
           <h2>All restaurants</h2>
         </div>
 
-        <div className="vendor-list">
-          {vendors.map((vendor) => (
-            <VendorCard key={vendor.id} vendor={vendor} />
-          ))}
-        </div>
+        <HomeVendorSearch vendors={vendors} />
 
         <div className="trust-strip">
           <div>
