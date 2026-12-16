@@ -30,7 +30,7 @@ export function RestaurantBrowser({ vendors }: { vendors: Vendor[] }) {
 
   return (
     <>
-      <div className="search-box">
+      <div className="search-box" id="vendor-search">
         <Icon name="search" size={18} />
         <input
           value={query}

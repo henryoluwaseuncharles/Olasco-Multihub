@@ -13,6 +13,7 @@ export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] 
   const searchParams = useSearchParams();
   const requestedListId = searchParams.get("orderList");
   const [draftItems, setDraftItems] = useState<Record<string, { item: MenuItem; qty: number }>>({});
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
     setDraftItems({});
@@ -24,6 +25,13 @@ export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] 
     requestedListId && vendorLists.some((list) => list.id === requestedListId)
       ? requestedListId
       : undefined;
+
+  const q = query.trim().toLowerCase();
+  const filteredItems = q
+    ? items.filter((item) =>
+        item.name.toLowerCase().includes(q) || (item.description ?? "").toLowerCase().includes(q),
+      )
+    : items;
 
   const vendorCount = countOf(vendor.id);
   const draftCount = Object.values(draftItems).reduce((sum, entry) => sum + entry.qty, 0);
@@ -100,11 +108,27 @@ export function MenuList({ vendor, items }: { vendor: Vendor; items: MenuItem[] 
 
         <div className="menu-section-head">
           <h2>Menu</h2>
-          <span>{items.length} items</span>
+          <span>{filteredItems.length} items</span>
+        </div>
+
+        <div className="search-box" id="menu-search">
+          <Icon name="search" size={18} />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search menu items"
+            aria-label="Search menu items"
+          />
+          {query ? (
+            <button type="button" onClick={() => setQuery("")} aria-label="Clear search">
+              <Icon name="close" size={16} />
+            </button>
+          ) : null}
         </div>
 
         <div className="menu-list">
-          {items.map((item) => {
+          {filteredItems.length === 0 ? <p className="empty-note">No menu item found for "{query}".</p> : null}
+          {filteredItems.map((item) => {
             const qty = draftItems[item.id]?.qty ?? 0;
             return (
               <div key={item.id} className={`menu-item ${!item.isAvailable ? "is-soldout" : ""}`}>

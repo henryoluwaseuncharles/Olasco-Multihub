@@ -1295,6 +1295,21 @@ a.vendor-card:hover {
   justify-content: flex-end;
 }
 
+.page-header-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+  text-decoration: none;
+}
+.page-header-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
 .page-intro {
   margin-bottom: 14px;
 }
@@ -4632,3 +4647,85 @@ a.vendor-card:hover {
 
 .vendor-emoji, .menu-hero-emoji { overflow: hidden; }
 .vendor-emoji img, .menu-hero-emoji img { display: block; }
+
+/* ------------------------------- food hero ------------------------------- */
+.food-hero {
+  position: relative;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px 16px 20px;
+  color: #fff;
+  border-radius: 0 0 24px 24px;
+  overflow: hidden;
+  background: #1a5c34;
+}
+.food-hero-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.food-hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(10,35,20,0.45) 0%, rgba(10,35,20,0.72) 100%);
+}
+.food-hero-top,
+.food-hero-copy {
+  position: relative;
+  z-index: 1;
+}
+.food-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.food-hero-back,
+.food-hero-search {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: rgba(255,255,255,0.18);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,0.22);
+  backdrop-filter: blur(4px);
+  text-decoration: none;
+}
+.food-hero-back:hover,
+.food-hero-search:hover {
+  background: rgba(255,255,255,0.28);
+}
+.food-hero-copy {
+  margin-top: 36px;
+}
+.food-hero-kicker {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.88);
+}
+.food-hero-copy h1 {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1.1;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.25);
+}
+.food-hero-copy p {
+  margin: 8px 0 0;
+  max-width: 320px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: rgba(255,255,255,0.94);
+  text-shadow: 0 1px 6px rgba(0,0,0,0.25);
+}

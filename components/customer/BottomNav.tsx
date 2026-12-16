@@ -6,7 +6,7 @@ import { Icon, type IconName } from "@/components/Icon";
 import { useCart } from "./CartProvider";
 
 const tabs: { href: string; label: string; icon: IconName }[] = [
-  { href: "/food", label: "Food", icon: "utensils" },
+  { href: "/", label: "Home", icon: "home" },
   { href: "/parcel", label: "Pick up and delivery", icon: "box" },
   { href: "/appliances", label: "Appliance", icon: "tv" },
   { href: "/cart", label: "Cart", icon: "cart" },
@@ -16,7 +16,8 @@ export function BottomNav() {
   const pathname = usePathname();
   const { count } = useCart();
 
-  const active = (href: string) => pathname.startsWith(href);
+  const active = (href: string) =>
+    href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   return (
     <nav className="bottom-nav" aria-label="Customer navigation">

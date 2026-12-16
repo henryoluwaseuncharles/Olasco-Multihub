@@ -46,7 +46,7 @@ export function ApplianceShop({
       <div className="page-pad page-pad-flush">
         {mode === "buy" ? (
           <>
-            <div className="search-box">
+            <div className="search-box" id="appliance-search">
               <Icon name="search" size={18} />
               <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search appliances" aria-label="Search appliances" />
             </div>
