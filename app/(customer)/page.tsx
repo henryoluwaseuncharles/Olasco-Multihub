@@ -3,7 +3,6 @@ import { Icon, type IconName } from "@/components/Icon";
 import { InstallAppButton } from "@/components/customer/InstallAppButton";
 import { HomeVendorSearch } from "@/components/customer/HomeVendorSearch";
 import { getPublicSettings, listVendors } from "@/lib/data";
-import { greeting } from "@/lib/format";
 
 export const metadata = {
   alternates: { canonical: "/" },
@@ -50,13 +49,13 @@ export default async function HomePage() {
         <div className="home-hero-content">
           <div className="hero-bar">
             <div className="brand">
-              OLASCO <span>MULTIMUB</span>
+              OLASCO <span>MULTIHUB</span>
             </div>
             <InstallAppButton />
           </div>
           <div className="hero-tag">More Than Just a Delivery Service!</div>
-          <h1 className="hero-title">{greeting()}.</h1>
-          <p className="hero-sub">What do you need today?</p>
+          <h1 className="hero-title">What do you need today?</h1>
+          <p className="hero-sub">Food, pick up and delivery, and home appliances in Ogbomoso.</p>
           <div className="hero-badges">
             <span>
               <Icon name="check" size={13} /> Fast
@@ -117,7 +116,7 @@ export default async function HomePage() {
         </div>
 
         <footer className="home-foot">
-          <p className="home-foot-brand">Olasco Multimub · {settings.businessAddress}</p>
+          <p className="home-foot-brand">Olasco Multihub · {settings.businessAddress}</p>
           <nav className="home-foot-links" aria-label="Legal">
             <Link href="/terms">Terms</Link>
             <span aria-hidden="true">·</span>
