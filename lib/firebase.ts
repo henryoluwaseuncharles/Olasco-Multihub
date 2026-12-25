@@ -125,7 +125,13 @@ function buildApp(): App {
 }
 
 let cachedApp: App | null = null;
-let cachedDb: Firestore | null = null;
+
+// Next.js can load this module in more than one bundle inside the same process,
+// so keep the Firestore handle on globalThis to avoid calling settings() twice.
+declare global {
+  // eslint-disable-next-line no-var
+  var __olascoFirestoreDb: Firestore | undefined;
+}
 
 export function firebaseApp(): App {
   if (!cachedApp) cachedApp = buildApp();
@@ -133,11 +139,18 @@ export function firebaseApp(): App {
 }
 
 export function getFirestoreDb(): Firestore {
-  if (!cachedDb) {
-    cachedDb = getFirestore(firebaseApp());
-    cachedDb.settings({ ignoreUndefinedProperties: true });
+  if (globalThis.__olascoFirestoreDb) return globalThis.__olascoFirestoreDb;
+  const db = getFirestore(firebaseApp());
+  try {
+    db.settings({ ignoreUndefinedProperties: true });
+  } catch (error) {
+    // Another bundle in the same process already configured the shared client.
+    if (!(error instanceof Error) || !/already been initialized/i.test(error.message)) {
+      throw error;
+    }
   }
-  return cachedDb;
+  globalThis.__olascoFirestoreDb = db;
+  return db;
 }
 
 export const COLLECTIONS = {
